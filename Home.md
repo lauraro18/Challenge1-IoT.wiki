@@ -69,8 +69,6 @@
 # 9. Pruebas y validación
 
 
-## 9.4 Análisis de resultados
-
 ---
 
 # 10. Resultados y análisis
