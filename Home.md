@@ -9,9 +9,9 @@
 > **Facultad de Ingeniería – Universidad de La Sabana (2026-2)**  
 > **Docente:** Andrés Felipe Beltrán Pinzón (`@afbeltranp`)  
 > **Equipo de Trabajo:**
-> - Laura Sofía Rodríguez Morales
-> - Martín Polo
-> - Andrés David Azcona
+> - Andrés Felipe Azcona Gómez
+> - Martín Polo Santini
+> - Laura Sofía González Rodríguez
 
 ---
 
@@ -789,9 +789,9 @@ En concordancia con el enunciado de la asignatura, el equipo de trabajo distribu
 
 | Miembro del Equipo | Rol Principal | Actividades y Contribuciones Técnicas Clave | % Contribución |
 | :--- | :--- | :--- | :---: |
-| **Laura Sofía Rodríguez** | *Líder de Proyecto & Arquitectura de Firmware* | • Diseño de la arquitectura de software modular en C++ y control de versiones.<br>• Implementación de rutinas de interrupción (`IRAM_ATTR`) y bus SPI para BME280.<br>• Redacción técnica de la Wiki y estructuración del modelo de negocio Canvas. | 33.3% |
-| **Martín Polo** | *Ingeniero de Simulación & Modelado Hardware* | • Creación del entorno de simulación completo en **Wokwi** (`diagram.json` y `sketch.ino`).<br>• Modelado de transitorios de caudal y protecciones de timeout en el sensor ultrasónico.<br>• Elaboración del diagrama esquemático electrónico en **Draw.io** (`esquematico_electronico.drawio`). | 33.3% |
-| **Andrés David Azcona** | *Ingeniero de Integración Física & Validación* | • Ensamble del circuito en banco de pruebas físico y resolución del conflicto de Reset OLED.<br>• Ejecución del protocolo experimental de pruebas y calibración del índice EESI.<br>• Grabación y edición del video demostrativo de sustentación y pruebas integradas. | 33.4% |
+| **Andrés Felipe Azcona Gómez** | *Ingeniero de Integración Física & Validación* | • Ensamble del circuito en banco de pruebas físico y resolución del conflicto de Reset OLED.<br>• Ejecución del protocolo experimental de pruebas y calibración del índice EESI.<br>• Grabación y edición del video demostrativo de sustentación y pruebas integradas. | 33.4% |
+| **Martín Polo Santini** | *Ingeniero de Simulación & Modelado Hardware* | • Creación del entorno de simulación completo en **Wokwi** (`diagram.json` y `sketch.ino`).<br>• Modelado de transitorios de caudal y protecciones de timeout en el sensor ultrasónico.<br>• Elaboración del diagrama esquemático electrónico en **Draw.io** (`esquematico_electronico.drawio`). | 33.3% |
+| **Laura Sofía González Rodríguez** | *Líder de Proyecto & Arquitectura de Firmware* | • Diseño de la arquitectura de software modular en C++ y control de versiones.<br>• Implementación de rutinas de interrupción (`IRAM_ATTR`) y bus SPI para BME280.<br>• Redacción técnica de la Wiki y estructuración del modelo de negocio Canvas. | 33.3% |
 
 ---
 
@@ -844,7 +844,7 @@ Durante el ciclo de desarrollo, el equipo empleó el asistente de IA como consul
 /**
  * @file Programa_Final.ino
  * @brief Firmware de Producción - Sistema IoT-HydroAlert para Sabana Centro
- * @author Laura Sofía Rodríguez, Martín Polo, Andrés David Azcona
+ * @author Andrés Felipe Azcona Gómez, Martín Polo Santini, Laura Sofía González Rodríguez
  * @institution Universidad de La Sabana - Internet de las Cosas (2026-2)
  */
 

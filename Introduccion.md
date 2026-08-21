@@ -2,6 +2,12 @@
 
 [![Volver al Inicio](https://img.shields.io/badge/Wiki-Home-blue.svg)](Home)
 
+> **Universidad de La Sabana | Facultad de Ingeniería (2026-2)**  
+> **Integrantes:** Andrés Felipe Azcona Gómez, Martín Polo Santini, Laura Sofía González Rodríguez  
+> **Docente:** Andrés Felipe Beltrán Pinzón (`@afbeltranp`)
+
+---
+
 ## 1.1. Resumen Ejecutivo
 El proyecto **IoT-HydroAlert** constituye una solución de ingeniería ciberfísica embebida diseñada para mitigar el impacto del **desabastecimiento hídrico** en la provincia de **Sabana Centro (Cundinamarca, Colombia)** durante eventos hidrometeorológicos extremos, tales como el Fenómeno de El Niño 2026. 
 

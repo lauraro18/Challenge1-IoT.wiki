@@ -25,5 +25,11 @@
 - **[16. Anexos y Código](Home#16-anexos-y-referencias-bibliográficas)**
 
 ---
+**Integrantes:**
+- Andrés Felipe Azcona Gómez
+- Martín Polo Santini
+- Laura Sofía González Rodríguez
+
+---
 **Universidad de La Sabana**  
 *Facultad de Ingeniería (2026-2)*
