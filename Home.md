@@ -2,7 +2,7 @@
 
 > **Proyecto:** Challenge #1 – Internet de las Cosas (IoT)  
 > **Facultad de Ingeniería – Universidad de La Sabana (2026-2)**  
-> **Docente:** Andrés Felipe Beltrán Pinzón (`@afbeltranp`)  
+> **Docente:** Andrés Felipe Beltrán Pinzón  
 > **Equipo de Trabajo:**
 > - Andrés Felipe Azcona Gómez
 > - Martín Polo Santini
