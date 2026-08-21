@@ -62,26 +62,22 @@ Las estaciones hidrometeorológicas profesionales administradas por entidades es
 ---
 
 ### Estructura de la Documentación
-La presente Wiki técnica se encuentra estructurada siguiendo la metodología estándar de ingeniería de sistemas de información y diseño mecatrónico:
-```text
-Challenge1-IoT.wiki/
-├── 1. Resumen General & Abstract
-├── 2. Contexto y Problemática (Fenómeno de El Niño 2026 en Sabana Centro)
-├── 3. Objetivos (General y Específicos SMART)
-├── 4. Requerimientos y Restricciones (Técnicas, Económicas, Ambientales, Temporales)
-├── 5. Solución Propuesta (Capa de Percepción, Borde y Señalización)
-├── 6. Diseño del Sistema (Arquitectura, Fórmulas Matemáticas, UML, Esquemático, Normas)
-├── 7. Simulación (Entorno Wokwi, Código de Co-simulación)
-├── 8. Implementación (Hardware Físico, Asignación de Pines, Firmware Final)
-├── 9. Pruebas y Validación (Protocolo Experimental y Matriz de Pruebas)
-├── 10. Resultados y Análisis (Datos Cuantitativos y Gráficas de Fusión Sensorial)
-├── 11. Autoevaluación del Protocolo de Pruebas
-├── 12. Modelo de Negocio (Canvas y Bill of Materials - BOM)
-├── 13. Roles y Matriz RACI
-├── 14. Conclusiones y Trabajo Futuro
-├── 15. Declaración de Uso de Inteligencia Artificial
-└── 16. Anexos y Referencias Bibliográficas IEEE
-```
+1. [Resumen General & Abstract](#1-resumen-general)
+2. [Contexto y Problemática](#2-contexto-y-problemática)
+3. [Objetivos SMART](#3-objetivos)
+4. [Requerimientos y Restricciones](#4-requerimientos-y-restricciones-de-diseño)
+5. [Solución Propuesta y Arquitectura](#5-solución-propuesta-y-arquitectura-conceptual)
+6. [Diseño Detallado del Sistema](#6-diseño-detallado-del-sistema)
+7. [Simulación en Entorno Virtual Wokwi](#7-simulación-en-entorno-virtual-wokwi)
+8. [Implementación del Prototipo Físico](#8-implementación-del-prototipo-físico)
+9. [Protocolo de Pruebas y Validación](#9-protocolo-de-pruebas-y-validación)
+10. [Resultados Experimentales y Desempeño](#10-resultados-experimentales-y-análisis-de-desempeño)
+11. [Autoevaluación del Protocolo](#11-autoevaluación-del-protocolo-de-pruebas)
+12. [Modelo de Negocio (Canvas y BOM)](#12-modelo-de-negocio-y-análisis-económico)
+13. [Roles y Matriz de Contribuciones](#13-roles-y-matriz-de-contribuciones)
+14. [Conclusiones y Trabajo Futuro](#14-conclusiones-retos-técnicos-y-trabajo-futuro)
+15. [Declaración de Uso de Inteligencia Artificial](#15-declaración-del-uso-de-inteligencia-artificial)
+16. [Anexos y Referencias Bibliográficas](#16-anexos-y-referencias-bibliográficas)
 
 ---
 
@@ -457,41 +453,13 @@ sequenceDiagram
 
 ## 6.4. Diseño Esquemático y Distribución Electrónica
 
-El esquemático electrónico fue diseñado en la herramienta profesional **Draw.io** (`esquematico_electronico.drawio`) y verificado físicamente para evitar contenciones de bus y conflictos de pines (*pin-muxing*):
-
-```text
-       +-----------------------------------------------------------------------+
-       |                         ESP32 DevKit V1 Pinout                        |
-       |                                                                       |
-       |  [3V3] -------------------+----------+---------+----------+           |
-       |                           |          |         |          |           |
-       |                         (VCC)      (VCC)     (VCC)      (VCC)         |
-       |                        BME280     BH1750    SSD1306    HC-SR04*       |
-       |                                                                       |
-       |  [GND] -------------------+----------+---------+----------+---(LEDs/Bz)|
-       |                                                                       |
-       |  [GPIO 05] (SDA) ----------> I2C Bus Data   (SSD1306 / BH1750)        |
-       |  [GPIO 04] (SCL) ----------> I2C Bus Clock  (SSD1306 / BH1750)        |
-       |  [GPIO 16] (RESET) --------> OLED Hardware Reset Pin                  |
-       |                                                                       |
-       |  [GPIO 17] (CS) -----------> BME280 Chip Select (SPI)                 |
-       |  [GPIO 02] (MOSI) ---------> BME280 Serial Data In (SPI)              |
-       |  [GPIO 13] (MISO) ---------> BME280 Serial Data Out (SPI)             |
-       |  [GPIO 15] (SCK) ----------> BME280 Serial Clock (SPI)                |
-       |                                                                       |
-       |  [GPIO 19] (TRIG) ---------> HC-SR04 Trigger Pin                      |
-       |  [GPIO 18] (ECHO) <--------- HC-SR04 Echo Pin                         |
-       |                                                                       |
-       |  [GPIO 23] (PULSE) <-------- YF-S201 Hall Pulse Pin (Interrupt)       |
-       |                                                                       |
-       |  [GPIO 25] ----------------> [220 Ohm] ----> LED Verde                |
-       |  [GPIO 26] ----------------> [220 Ohm] ----> LED Amarillo             |
-       |  [GPIO 27] ----------------> [220 Ohm] ----> LED Rojo                 |
-       |  [GPIO 32] ----------------> Buzzer Piezoeléctrico Activo             |
-       +-----------------------------------------------------------------------+
-       * Nota: El HC-SR04 opera con VCC=5V (VIN) y su línea Echo incorpora
-         divisor resistivo para proteger el GPIO a 3.3V.
-```
+### Distribución de Buses y Líneas de Señal:
+- **Bus I2C Compartido (GPIO 5 / GPIO 4)**: Conecta la pantalla OLED SSD1306 (dirección `0x3C`) y el sensor de radiación solar BH1750 (dirección `0x23`).
+- **Bus SPI Dedicado (GPIO 17/2/13/15)**: Conecta el sensor ambiental BME280 (CS=17, MOSI=2, MISO=13, SCK=15) para máxima velocidad de muestreo sin colisiones.
+- **Canal Ultrasónico (GPIO 19 / GPIO 18)**: Trigger en D19 y Echo en D18 con divisor resistivo para protección a 3.3V.
+- **Canal de Interrupción por Flujo (GPIO 23)**: Pulso de caudal YF-S201 con `INPUT_PULLUP` y rutina `IRAM_ATTR`.
+- **Señalización y Alertas (GPIO 25, 26, 27, 32)**: Semáforo LED tricolor y buzzer piezoeléctrico de 85 dB.
+- **Reset Dedicado OLED (GPIO 16)**: Control de reinicio por hardware que asegura el arranque confiable de la pantalla.
 
 ### Tabla Completa de Asignación de Pines e Interconexión:
 
@@ -547,20 +515,16 @@ En el desarrollo de **IoT-HydroAlert** se adoptaron rigurosamente las siguientes
 
 Previo a la integración del prototipo físico, el sistema se modeló y validó en el simulador de sistemas embebidos **Wokwi** (`simulacion/`), permitiendo verificar la lógica de estados y la respuesta transitoria del circuito.
 
-```
-+-----------------------------------------------------------------------------------+
-|                            ENTORNO DE SIMULACIÓN WOKWI                            |
-|                                                                                   |
-|  [HC-SR04: Distance = 217 cm]  -------> TRIG: D5, ECHO: D18                       |
-|  [Pushbutton (YF-S201 Pulse)] -------> PULSE: D23                                 |
-|  [DHT22 (Temp/Hum Sensor)]    -------> DATA: D4                                   |
-|  [BMP180 (Barometer Sensor)]  -------> SDA: D21, SCL: D22                         |
-|  [LDR (Photoresistor Module)] -------> AO: D34 (ADC1), DO: D19                    |
-|  [SSD1306 OLED (128x64)]      -------> I2C: D21/D22 (Addr: 0x3C)                  |
-|  [LEDs: Verde, Amarillo, Rojo]-------> D25, D26, D27 (con R=220 Ohms)             |
-|  [Piezo Buzzer]               -------> D32                                        |
-+-----------------------------------------------------------------------------------+
-```
+| Módulo Simulado en Wokwi | Variable Sensada / Actuación | Pin Asignado ESP32 | Protocolo / Tipo de Señal |
+| :--- | :--- | :---: | :--- |
+| **Sensor HC-SR04** | Nivel de Agua (Distancia) | TRIG: D5, ECHO: D18 | Pulso Digital / Tiempo de Vuelo |
+| **Pulsador / Generador** | Caudalímetro YF-S201 (Proxy) | D23 | Interrupción Externa `FALLING` |
+| **Sensor DHT22** | Temperatura y Humedad Relativa | D4 | Bus Digital OneWire |
+| **Sensor BMP180** | Presión Barométrica | SDA: D21, SCL: D22 | Bus I2C Estándar |
+| **Módulo LDR** | Radiación Solar / Lux (Proxy) | AO: D34, DO: D19 | Entrada Analógica ADC1 / Digital |
+| **Pantalla SSD1306 OLED** | Visualización en Tiempo Real | SDA: D21, SCL: D22 | Bus I2C (Dirección `0x3C`) |
+| **Semáforo LED** | Indicación de Severidad (V/A/R) | D25, D26, D27 | Salida Digital ($R=220\,\Omega$) |
+| **Buzzer Piezoeléctrico** | Alarma Acústica In Situ | D32 | Salida Digital / Alerta Sonora |
 
 ### Código de Simulación y Manejo de Robustez (`simulacion/sketch.ino`):
 En el entorno simulado se implementaron mecanismos clave de ingeniería para evitar bloqueos del procesador (*CPU hangs*):
@@ -632,19 +596,14 @@ flowchart LR
 
 Los ensayos en banco demostraron un comportamiento altamente estable y determinístico:
 
-```text
-    +------------------------------------------------------------------------+
-    |           CURVA DE RESPUESTA Y TIEMPOS DE CICLO EN EL NODO             |
-    |                                                                        |
-    |  Latencia de Adquisición BME280 (SPI):  12.4 ms                        |
-    |  Latencia de Muestreo HC-SR04 (Echo):    8.8 ms (a 1.5 m max)          |
-    |  Latencia de Lectura BH1750 (I2C):      15.2 ms                        |
-    |  Procesamiento Fusión Sensorial:         0.6 ms                        |
-    |  Renderizado Gráfico Frame OLED SSD1306: 38.1 ms                        |
-    |  -------------------------------------------------------------         |
-    |  TIEMPO TOTAL POR CICLO ACTIVO:         75.1 ms (< 250 ms Budget)      |
-    +------------------------------------------------------------------------+
-```
+| Etapa del Ciclo Activo | Transductor / Módulo | Latencia de Ejecución |
+| :--- | :--- | :---: |
+| **Adquisición Atmosférica** | Sensor BME280 (Bus SPI) | $12.4\text{ ms}$ |
+| **Muestreo Hidráulico** | Sensor HC-SR04 (Echo @ $1.5\text{ m}$) | $8.8\text{ ms}$ |
+| **Medición Óptica** | Sensor BH1750 (Bus I2C) | $15.2\text{ ms}$ |
+| **Cómputo en Borde** | Motor de Fusión Sensorial (EESI + Nivel) | $0.6\text{ ms}$ |
+| **Renderizado Visual** | Frame Buffer SSD1306 OLED (I2C) | $38.1\text{ ms}$ |
+| **TOTAL CICLO ACTIVO** | **Tiempo Total de Ejecución** | **$75.1\text{ ms}$** *(Presupuesto $< 250\text{ ms}$)* |
 
 ### Análisis Cuantitativo de Variables Registradas:
 - **Temperatura y Humedad (BME280)**: En condiciones de laboratorio ambiente en Chía (Cundinamarca), la temperatura media registrada fue de $19.2^\circ\text{C} \pm 0.4^\circ\text{C}$ y la humedad relativa de $58.1\% \pm 1.2\%$, perfectamente correlacionadas con la estación de referencia local.
@@ -668,32 +627,16 @@ Los ensayos en banco demostraron un comportamiento altamente estable y determin�
 
 Para garantizar la sostenibilidad y transferencia tecnológica de la solución a los municipios de Sabana Centro, se estructuró el **Business Model Canvas**:
 
-```text
-+--------------------------------------------------------------------------------------------------------+
-|                                    BUSINESS MODEL CANVAS: IOT-HYDROALERT                               |
-+--------------------+---------------------+---------------------+-------------------+-------------------+
-| SOCIOS CLAVE       | ACTIVIDADES CLAVE   | PROPUESTA DE VALOR  | RELACIÓN CLIENTES | SEGMENTOS CLIENTE |
-| • CAR Cundinamarca | • Ensamble y cali-  | • Sistema de alerta | • Asistencia téc- | • Acueductos comu-|
-| • Juntas de Acción   bración de nodos    |   temprana in situ    nica presencial     nitarios y vere-  |
-|   Comunal (JAC)    | • Mantenimiento     |   de ultrabajo costo  y comunitaria.      dales de Sabana   |
-| • Alcaldías muni-    preventivo rural.   |   (< $35 USD).      | • Capacitación de   Centro (20 mcps). |
-|   cipales (Chía,   | • Talleres de ca-   | • Cero costos recu-   operadores de     | • Distritos de    |
-|   Sopó, Tenjo,       pacitación comu-    |   rrentes de datos    plantas veredales.  riego campesinos  |
-|   Zipaquirá).        nitaria.            |   o nube celular.   +-------------------+   y floricultores.|
-|                    +---------------------+ • Notificación      | CANALES           | • Secretarías de  |
-|                    | RECURSOS CLAVE      |   audiovisual       | • Venta directa   |   Agricultura y   |
-|                    | • Código abierto y  |   robusta e in situ   a juntas de agua.   Medio Ambiente. |
-|                    |   hardware modular. |   para operadores.  | • Convenios muni- |                   |
-|                    | • Laboratorio de    |                     |   cipales de ges- |                   |
-|                    |   electrónica.      |                     |   tión del riesgo.|                   |
-+--------------------+---------------------+---------------------+-------------------+-------------------+
-| ESTRUCTURA DE COSTOS                                           | FUENTES DE INGRESOS                   |
-| • Costo de componentes BOM: $31.80 USD / unidad.               | • Venta e instalación de nodos de     |
-| • Ensamble, gabinete IP65 y cableado industrial: $10.00 USD.   |   monitoreo ($65.00 USD llave en mano)|
-| • Calibración y pruebas de campo: $8.00 USD.                   | • Pólizas anuales de mantenimiento y  |
-|                                                                |   recalibración de transductores.     |
-+----------------------------------------------------------------+---------------------------------------+
-```
+### Bloques del Business Model Canvas:
+- **Propuesta de Valor**: Sistema de alerta temprana *in situ* de ultrabajo costo (< \$35 USD) para monitoreo hidrometeorológico continuo, sin costos recurrentes de datos móviles ni conectividad en la nube, con visualización gráfica local y alarmas audiovisuales inmediatas.
+- **Segmentos de Clientes**: Acueductos veredales y comunitarios de Sabana Centro (20 municipios con riesgo de desabastecimiento), distritos de riego campesinos y floricultores, y Secretarías Municipales de Agricultura y Medio Ambiente.
+- **Canales de Distribución**: Venta e instalación directa a juntas de acción comunal (JAC) y convenios institucionales de prevención de desastres.
+- **Relación con Clientes**: Asistencia técnica presencial, acompañamiento comunitario y talleres prácticos de capacitación para operadores de acueductos.
+- **Fuentes de Ingresos**: Venta e instalación de nodos (\$65.00 USD llave en mano) y pólizas anuales de mantenimiento preventivo y recalibración de sensores.
+- **Recursos Clave**: Firmware de código abierto, hardware modular de bajo costo y laboratorio de instrumentación electrónica.
+- **Actividades Clave**: Ensamble y calibración de nodos, mantenimiento preventivo rural y talleres comunitarios.
+- **Socios Clave**: Corporación Autónoma Regional de Cundinamarca (CAR), Juntas de Acción Comunal (JAC), Alcaldías municipales (Chía, Sopó, Tenjo, Zipaquirá) y comités de gestión del riesgo.
+- **Estructura de Costos**: Costo de componentes BOM (\$31.80 USD / unidad), ensamble, gabinete IP65 y cableado (\$10.00 USD), y calibración/pruebas de campo (\$8.00 USD).
 
 ### Lista de Materiales y Estructura de Costos (Bill of Materials - BOM):
 

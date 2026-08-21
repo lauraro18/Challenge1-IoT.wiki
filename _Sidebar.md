@@ -1,9 +1,9 @@
-﻿### [IoT-HydroAlert](Home)
+### [IoT-HydroAlert](Home)
 
 ---
 
-- **[1. Introducción](Introduccion)**
-- **[2. Contexto y Problemática](Contexto-y-problemática)**
+- **[1. Resumen & Introducción](Home#1-resumen-general)**
+- **[2. Contexto y Problemática](Home#2-contexto-y-problemática)**
 - **[3. Objetivos](Home#3-objetivos)**
 - **[4. Requerimientos](Home#4-requerimientos-y-restricciones-de-diseño)**
 - **[5. Solución Propuesta](Home#5-solución-propuesta-y-arquitectura-conceptual)**
