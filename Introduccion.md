@@ -4,7 +4,7 @@
 
 > **Universidad de La Sabana | Facultad de Ingeniería (2026-2)**  
 > **Integrantes:** Andrés Felipe Azcona Gómez, Martín Polo Santini, Laura Sofía González Rodríguez  
-> **Docente:** Andrés Felipe Beltrán Pinzón (`@afbeltranp`)
+> **Docente:** Andrés Felipe Beltrán Pinzón 
 
 ---
 
