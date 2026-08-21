@@ -1,6 +1,4 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h1>Challenge#1 — Sistema IoT de monitoreo hídrico y meteorológico para Sabana Centro</h1>
+
 
 <hr>
 <h2>1. Introducción</h2>
