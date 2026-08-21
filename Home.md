@@ -258,31 +258,19 @@ graph TD
 
 ### A. Medición Hidráulica de Nivel de Agua (HC-SR04)
 El sensor ultrasónico emite un tren de 8 pulsos a $40\text{ kHz}$. El tiempo de ida y vuelta $\Delta t$ ($\mu\text{s}$) registrado por el pin ECHO se convierte a distancia $d$ considerando la velocidad de propagación acústica en el aire $v_{\text{sound}}$, la cual es compensada térmicamente a partir de la temperatura $T$ ($^\circ\text{C}$) medida por el sensor ambiental:
-
 $$v_{\text{sound}}(T) = 331.3 \cdot \sqrt{1 + \frac{T}{273.15}} \approx 331.3 + 0.606 \cdot T \quad \left[\frac{\text{m}}{\text{s}}\right]$$
 
-Para una temperatura promedio en Sabana Centro de $15^\circ\text{C}$:
 
 $$v_{\text{sound}}(15^\circ\text{C}) \approx 340.39\text{ m/s} = 0.03404\text{ cm/}\mu\text{s}$$
 
 La distancia a la superficie libre del agua $d$ ($\text{cm}$) se modela como:
 
-$$d = \frac{v_{\text{sound}} \cdot \Delta t}{2} \approx \frac{\Delta t \cdot 0.03404}{2}$$
-
 Dado un tanque o reservorio cilíndrico de altura total $H_{\text{max}}$ ($\text{cm}$) y radio $R$ ($\text{cm}$), la altura neta de la columna de agua $h(t)$ y el volumen remanente $V(t)$ se expresan mediante:
 
 $$h(t) = H_{\text{max}} - d(t)$$
 
-$$V(t) = \pi \cdot R^2 \cdot h(t) \cdot 10^{-3} \quad [\text{Litros}]$$
-
-$$\%V(t) = \left(\frac{h(t)}{H_{\text{max}}}\right) \times 100\%$$
-
----
-
 ### B. Medición de Caudal Volumétrico (YF-S201)
 El sensor de caudal aloja una turbina con imanes permanentes que excita un sensor de efecto Hall integrado. Cada revolución genera un número discreto de pulsos digitales. La frecuencia de pulsos $f$ ($\text{Hz}$) se relaciona de forma lineal con el caudal instantáneo $Q$ ($\text{L/min}$):
-
-$$f = k \cdot Q \quad \text{donde } k \approx 7.5\text{ Hz} \cdot (\text{L/min})^{-1}$$
 
 Por lo tanto, muestreando los pulsos acumulados $N_{\text{pulses}}$ en una ventana temporal $\Delta t_{\text{sample}}$ ($\text{ms}$):
 
@@ -293,16 +281,10 @@ El volumen acumulado transferido $V_{\text{total}}$ en un periodo $T$ es:
 $$V_{\text{total}} = \int_{0}^{T} \frac{Q(t)}{60} \, dt \approx \sum_{k=1}^{M} \frac{N_{\text{pulses}, k}}{450} \quad [\text{Litros}]$$
 
 ---
-
 ### C. Estimación de Demanda Evaporativa Potencial (Modelo Hargreaves-Samani / Penman Simplificado)
 Para la Sabana de Bogotá (altitud $\approx 2600\text{ msnm}$, presión atmosférica media $P \approx 750\text{ hPa}$), la evaporación potencial $E_0$ se incrementa drásticamente ante alta radiación solar $R_s$ y déficit de presión de vapor ($VPD$).
 
-El Índice Adimensional de Estrés Evaporativo Ambiental (**EESI** - *Environmental Evaporative Stress Index*) se computa en el ESP32 como una combinación lineal normalizada:
 
-$$\text{EESI} = w_1 \cdot \left(\frac{T}{T_{\text{max, ref}}}\right) + w_2 \cdot \left(1 - \frac{RH}{100}\right) + w_3 \cdot \left(\frac{E_v}{E_{v, \text{max}}}\right) + w_4 \cdot \left(\frac{P_{\text{std}} - P_{\text{baro}}}{P_{\text{std}}}\right)$$
-
-Donde los parámetros de calibración regional son:
-- $T_{\text{max, ref}} = 30.0^\circ\text{C}$ (Temperatura máxima extrema en Sabana).
 - $E_{v, \text{max}} = 100,000\text{ lux}$ (Radiación cenital plena).
 - $P_{\text{std}} = 1013.25\text{ hPa}$ (Presión a nivel del mar vs $P_{\text{baro}} \approx 750\text{ hPa}$).
 - Vector de pesos: $\mathbf{w} = [w_1, w_2, w_3, w_4]^T = [0.35, 0.30, 0.25, 0.10]^T$, cumpliendo $\sum w_i = 1.0$.
@@ -311,15 +293,11 @@ Donde los parámetros de calibración regional son:
 
 ### D. Matriz Determinística de Fusión y Estados de Alerta
 
-```
                       ┌────────────────────────────────────────────────────────┐
                       │            VARIABLES DE ENTRADA AL BORDE               │
                       │  h: Nivel (%)  |  Q: Caudal (L/min)  |  EESI: Estrés   │
                       └───────────────────────────┬────────────────────────────┘
                                                   │
-                                                  ▼
-                         /─────────────────────────────────────────────────\
-                        <  ¿Nivel h < 25%  O  (Q == 0 y EESI > 0.70)?       >
                          \─────────────────────────────────────────────────/
                                          │                       │
                                         SÍ                       NO
