@@ -89,36 +89,21 @@ Challenge1-IoT.wiki/
 
 El departamento de Cundinamarca y la Sabana de Bogotá experimentan en 2026 una de las temporadas secas más pronunciadas de la última década, confirmada formalmente por el Ministerio de Ambiente y Desarrollo Sostenible y el Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM) [1]. 
 
-```
-                          ┌───────────────────────────────────────────────────────────┐
-                          │    FENÓMENO DE EL NIÑO 2026 (Sabana de Bogotá / Cund.)    │
-                          └─────────────────────────────┬─────────────────────────────┘
-                                                        │
-                      ┌─────────────────────────────────┴─────────────────────────────────┐
-                      ▼                                                                   ▼
-       ┌───────────────────────────────┐                                   ┌───────────────────────────────┐
-       │     VARIABLES ATMOSFÉRICAS    │                                   │     VARIABLES HIDRÁULICAS     │
-       ├───────────────────────────────┤                                   ├───────────────────────────────┤
-       │ • Radiación solar extrema     │                                   │ • Caída crítica de caudales   │
-       │ • Déficit de precipitación    │                                   │ • Descenso de reservorios     │
-       │ • Alta evaporación potencial  │                                   │ • Sobredemanda agroindustrial │
-       │ • Baja humedad relativa       │                                   │ • Racionamiento en 20 mcpios  │
-       └──────────────┬────────────────┘                                   └──────────────┬────────────────┘
-                      │                                                                   │
-                      └─────────────────────────────────┬─────────────────────────────────┘
-                                                        ▼
-                                       ┌───────────────────────────────────┐
-                                       │   VULNERABILIDAD HIDROLÓGICA      │
-                                       │   Riesgo inminente de sequía      │
-                                       │   y desabastecimiento potable     │
-                                       └─────────────────┬─────────────────┘
-                                                         │
-                                                         ▼
-                                       ┌───────────────────────────────────┐
-                                       │   RESPUESTA IOT-HYDROALERT        │
-                                       │   Fusión sensorial in situ        │
-                                       │   sin redes convencionales        │
-                                       └───────────────────────────────────┘
+```mermaid
+graph TD
+    NINO["FENÓMENO DE EL NIÑO 2026<br/>(Sabana de Bogotá / Cundinamarca)"]
+    
+    ATM["VARIABLES ATMOSFÉRICAS<br/>• Radiación solar extrema<br/>• Déficit de precipitación<br/>• Alta evaporación potencial<br/>• Baja humedad relativa"]
+    HID["VARIABLES HIDRÁULICAS<br/>• Caída crítica de caudales<br/>• Descenso de reservorios<br/>• Sobredemanda agroindustrial<br/>• Racionamiento en 20 municipios"]
+    
+    VULN["VULNERABILIDAD HIDROLÓGICA<br/>Riesgo inminente de sequía y desabastecimiento"]
+    RESP["RESPUESTA IOT-HYDROALERT<br/>Fusión sensorial in situ sin redes convencionales"]
+    
+    NINO --> ATM
+    NINO --> HID
+    ATM --> VULN
+    HID --> VULN
+    VULN --> RESP
 ```
 
 ### Factores Críticos del Escenario Regional:
@@ -293,30 +278,15 @@ Para la Sabana de Bogotá (altitud $\approx 2600\text{ msnm}$, presión atmosfé
 
 ### D. Matriz Determinística de Fusión y Estados de Alerta
 
-                      ┌────────────────────────────────────────────────────────┐
-                      │            VARIABLES DE ENTRADA AL BORDE               │
-                      │  h: Nivel (%)  |  Q: Caudal (L/min)  |  EESI: Estrés   │
-                      └───────────────────────────┬────────────────────────────┘
-                                                  │
-                         \─────────────────────────────────────────────────/
-                                         │                       │
-                                        SÍ                       NO
-                                         │                       │
-                                         ▼                       ▼
-                           ┌───────────────────────────┐  /─────────────────────────\
-                           │    ESTADO 3: CRÍTICO      │ <  ¿Nivel h <= 60%          >
-                           │  • LED Rojo Intermitente  │  │   O EESI >= 0.55?        │
-                           │  • Buzzer 85 dB Activo    │  \─────────────────────────/
-                           │  • OLED: "EMERGENCIA"     │         │            │
-                           └───────────────────────────┘        SÍ            NO
-                                                                 │            │
-                                                                 ▼            ▼
-                                             ┌───────────────────────┐  ┌───────────────────────┐
-                                             │  ESTADO 2: ADVERTENCIA│  │   ESTADO 1: NORMAL    │
-                                             │  • LED Amarillo ON    │  │  • LED Verde ON       │
-                                             │  • Buzzer Inactivo    │  │  • Buzzer Inactivo    │
-                                             │  • OLED: "PRE-ALERTA" │  │  • OLED: "OPERATIVO"  │
-                                             └───────────────────────┘  └───────────────────────┘
+```mermaid
+graph TD
+    IN["Variables de Entrada al Borde<br/>Nivel (h) | Caudal (Q) | Estrés (EESI)"] --> COND1{"¿Nivel h < 25% <br/>o (Q == 0 y EESI > 0.70)?"}
+    
+    COND1 -- Sí --> CRIT["ESTADO 3: CRÍTICO<br/>• LED Rojo Intermitente<br/>• Buzzer 85 dB Activo<br/>• OLED: EMERGENCIA"]
+    COND1 -- No --> COND2{"¿Nivel h <= 60% <br/>o EESI >= 0.55?"}
+    
+    COND2 -- Sí --> WARN["ESTADO 2: ADVERTENCIA<br/>• LED Amarillo ON<br/>• Buzzer Inactivo<br/>• OLED: PRE-ALERTA"]
+    COND2 -- No --> NORM["ESTADO 1: NORMAL<br/>• LED Verde ON<br/>• Buzzer Inactivo<br/>• OLED: OPERATIVO"]
 ```
 
 | Estado del Sistema | Condición Hidráulica ($h$) | Condición de Flujo ($Q$) | Índice Evaporativo ($\text{EESI}$) | Indicador Visual LED | Transductor Acústico | Mensaje OLED |
@@ -489,7 +459,7 @@ sequenceDiagram
 
 El esquemático electrónico fue diseñado en la herramienta profesional **Draw.io** (`esquematico_electronico.drawio`) y verificado físicamente para evitar contenciones de bus y conflictos de pines (*pin-muxing*):
 
-```
+```text
        +-----------------------------------------------------------------------+
        |                         ESP32 DevKit V1 Pinout                        |
        |                                                                       |
@@ -662,7 +632,7 @@ flowchart LR
 
 Los ensayos en banco demostraron un comportamiento altamente estable y determinístico:
 
-```
+```text
     +------------------------------------------------------------------------+
     |           CURVA DE RESPUESTA Y TIEMPOS DE CICLO EN EL NODO             |
     |                                                                        |
@@ -698,7 +668,7 @@ Los ensayos en banco demostraron un comportamiento altamente estable y determin�
 
 Para garantizar la sostenibilidad y transferencia tecnológica de la solución a los municipios de Sabana Centro, se estructuró el **Business Model Canvas**:
 
-```
+```text
 +--------------------------------------------------------------------------------------------------------+
 |                                    BUSINESS MODEL CANVAS: IOT-HYDROALERT                               |
 +--------------------+---------------------+---------------------+-------------------+-------------------+
