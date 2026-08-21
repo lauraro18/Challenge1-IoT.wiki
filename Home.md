@@ -167,49 +167,37 @@ En concordancia con las especificaciones del Challenge #1 y las buenas práctica
 El sistema **IoT-HydroAlert** se estructura conceptualmente bajo una arquitectura de **procesamiento en el borde (*Edge Computing*) de tres capas funcionales**:
 
 ```mermaid
-flowchart TD
-    subgraph CAPA_PERCEPCION["1. Capa de Percepción y Transducción"]
-        S1["Sensor Ultrasonico HC-SR04<br/>(Nivel de Agua / Distancia)"]
-        S2["Sensor de Caudal YF-S201<br/>(Pulsos de Flujo Volumetrico)"]
-        S3["Sensor BME280 / BMP180<br/>(Presion Atmosferica y Temp)"]
-        S4["Sensor DHT22 / BME280<br/>(Humedad Relativa y Temp)"]
-        S5["Sensor BH1750 / LDR<br/>(Radiacion Solar / Lux)"]
+graph TD
+    subgraph PERCEPCION["1. Capa de Percepción y Transducción"]
+        S1["Sensor Ultrasonido HC-SR04 (Nivel de Agua)"]
+        S2["Sensor de Caudal YF-S201 (Pulsos de Flujo)"]
+        S3["Sensor BME280 (Presión, Temp, Humedad)"]
+        S4["Sensor BH1750 (Radiación Solar / Lux)"]
     end
 
-    subgraph CAPA_BORDE["2. Capa de Procesamiento en el Borde (ESP32)"]
-        CORE["Microcontrolador ESP32 DevKit V1<br/>(Tensilica Dual Core @ 240MHz)"]
-        ISR["Rutina de Interrupcion Hardware<br/>IRAM_ATTR pulseCounter()"]
-        FUSION["Motor de Fusion Sensorial<br/>• Calculo de Volumen %<br/>• Indice de Estres Evaporativo (EESI)<br/>• Matriz de Alerta Multivariable"]
-        CORE --- ISR
-        CORE --- FUSION
+    subgraph PROCESAMIENTO["2. Capa de Procesamiento en el Borde (ESP32)"]
+        ISR["Rutina de Interrupción Hardware (IRAM_ATTR)"]
+        CORE["Microcontrolador ESP32 DevKit V1"]
+        FUSION["Motor de Fusión Sensorial (EESI y % Volumen)"]
     end
 
-    subgraph CAPA_ACTUACION["3. Capa de Notificacion e Interfaz In Situ"]
-        OLED["Pantalla Grafica OLED SSD1306<br/>(128x64 px via I2C)"]
-        LED_V["LED Verde: Estado Normal<br/>(Nivel Seguro > 60%)"]
-        LED_A["LED Amarillo: Pre-Alerta<br/>(Nivel Medio 30-60% o Alta Evap.)"]
-        LED_R["LED Rojo: Alerta Critica<br/>(Nivel Critico < 30% o Sin Caudal)"]
-        BUZZ["Buzzer Piezoelectrico Activo<br/>(Alarma Acustica 85 dB @ 2.4 kHz)"]
+    subgraph ACTUACION["3. Capa de Notificación e Interfaz In Situ"]
+        OLED["Pantalla Gráfica OLED SSD1306 (128x64)"]
+        LEDS["Semaforización LED (Verde / Amarillo / Rojo)"]
+        BUZZ["Buzzer Piezoeléctrico Activo (85 dB @ 2.4 kHz)"]
     end
 
     S1 -->|GPIO Trigger / Echo| CORE
-    S2 -->|Pulsos Digitales GPIO 23| ISR
+    S2 -->|Pulsos GPIO 23| ISR
+    ISR --> CORE
     S3 -->|Bus SPI / I2C| CORE
-    S4 -->|Bus Digital / I2C| CORE
-    S5 -->|Bus I2C / ADC 12-bit| CORE
+    S4 -->|Bus I2C| CORE
 
-    FUSION -->|Frame Buffer I2C| OLED
-    FUSION -->|GPIO 25| LED_V
-    FUSION -->|GPIO 26| LED_A
-    FUSION -->|GPIO 27| LED_R
+    CORE --> FUSION
+
+    FUSION -->|I2C Data (Addr: 0x3C)| OLED
+    FUSION -->|GPIO 25, 26, 27| LEDS
     FUSION -->|GPIO 32| BUZZ
-
-    classDef perc fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
-    classDef bord fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
-    classDef actu fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
-    class S1,S2,S3,S4,S5 perc;
-    class CORE,ISR,FUSION bord;
-    class OLED,LED_V,LED_A,LED_R,BUZZ actu;
 ```
 
 ### Lógica de Fusión Sensorial y Detección de Sequía
@@ -225,52 +213,43 @@ A diferencia de los flotadores electromecánicos tradicionales que solo censan s
 ## 6.1. Arquitectura de Bloques Hardware y Software
 
 ```mermaid
-graph LR
-    subgraph ALIMENTACION["Fuente de Alimentación"]
-        PWR["Entrada 5V DC (Micro-USB / Regulador Externo)"]
-        REG["LDO AMS1117-3.3V (Integrado en ESP32)"]
-        PWR --> REG
+graph TD
+    subgraph ALIMENTACION["Alimentación de Potencia"]
+        PWR["Fuente 5V DC (Micro-USB / Externa)"] --> REG["Regulador LDO 3.3V (ESP32)"]
     end
 
-    subgraph ENTRADAS_DIGITALES["Buses Digitales & Entradas"]
-        BME_SPI["BME280 (SPI: MOSI=2, MISO=13, SCK=15, CS=17)"]
-        BH_I2C["BH1750 (I2C: SDA=5, SCL=4)"]
-        HC_PULSE["HC-SR04 (TRIG=19, ECHO=18)"]
-        YF_INT["YF-S201 (PULSE=23, Interrupt Pull-up)"]
+    subgraph ENTRADAS["Instrumentación y Percepción"]
+        HC["HC-SR04 (Nivel de Agua)"]
+        YF["YF-S201 (Caudalímetro)"]
+        BME["BME280 (SPI: Presión, Temp, Hum)"]
+        BH["BH1750 (I2C: Radiación / Lux)"]
     end
 
-    subgraph PROCESAMIENTO["Unidad Central ESP32"]
-        EXT_INTERRUPT["Manejador de Interrupciones GPIO"]
-        SPI_DRIVER["SPI Hardware Master Driver"]
-        I2C_DRIVER["I2C Wire Master (Pines 5/4 o 21/22)"]
-        TIMER_LOOP["Bucle No Bloqueante (millis() Scheduler)"]
-        ALGO["Filtro de Ruido & Motor de Fusión"]
+    subgraph PROCESO["Unidad Central ESP32 DevKit V1"]
+        INT_MGR["Manejador de Interrupciones (GPIO 23)"]
+        BUS_DRV["Controladores SPI e I2C (Wire 5/4, SPI 17/2/13/15)"]
+        TIMER["Temporizador No Bloqueante (millis)"]
+        ENGINE["Motor de Fusión y Evaluación de Umbrales"]
     end
 
-    subgraph SALIDAS["Visualización & Alertas"]
-        OLED_DISP["OLED SSD1306 (I2C Addr: 0x3C, RST=16)"]
+    subgraph SALIDAS["Visualización y Alertas In Situ"]
+        DISP["OLED SSD1306 (128x64 px via I2C)"]
         SEMAPHORE["Semaforización LED (D25, D26, D27)"]
-        ALARM_BUZZ["Buzzer Piezoeléctrico (D32)"]
+        ALARM["Buzzer Activo 85 dB (D32)"]
     end
 
-    REG -->|3.3V Line| PROCESAMIENTO
-    REG -->|3.3V Line| ENTRADAS_DIGITALES
-    PWR -->|5V Line| HC_PULSE
-    PWR -->|5V Line| YF_INT
+    YF --> INT_MGR
+    BME --> BUS_DRV
+    BH --> BUS_DRV
+    HC --> TIMER
 
-    YF_INT --> EXT_INTERRUPT
-    BME_SPI --> SPI_DRIVER
-    BH_I2C --> I2C_DRIVER
-    HC_PULSE --> TIMER_LOOP
+    INT_MGR --> ENGINE
+    BUS_DRV --> ENGINE
+    TIMER --> ENGINE
 
-    EXT_INTERRUPT --> ALGO
-    SPI_DRIVER --> ALGO
-    I2C_DRIVER --> ALGO
-    TIMER_LOOP --> ALGO
-
-    ALGO --> OLED_DISP
-    ALGO --> SEMAPHORE
-    ALGO --> ALARM_BUZZ
+    ENGINE --> DISP
+    ENGINE --> SEMAPHORE
+    ENGINE --> ALARM
 ```
 
 ---
