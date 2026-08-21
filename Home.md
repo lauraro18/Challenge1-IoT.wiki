@@ -1,10 +1,5 @@
 # IoT-HydroAlert: Sistema IoT Embebido de Bajo Costo para Monitoreo Hidrometeorológico y Alerta Temprana In Situ en Sabana Centro
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Platform: ESP32](https://img.shields.io/badge/Platform-ESP32%20DevKit%20V1-blue.svg)](https://www.espressif.com/)
-[![Simulation: Wokwi](https://img.shields.io/badge/Simulation-Wokwi%20IoT-green.svg)](https://wokwi.com/)
-[![Academic: Universidad de La Sabana](https://img.shields.io/badge/Academic-Universidad%20de%20La%20Sabana-navy.svg)](https://www.unisabana.edu.co/)
-
 > **Proyecto:** Challenge #1 – Internet de las Cosas (IoT)  
 > **Facultad de Ingeniería – Universidad de La Sabana (2026-2)**  
 > **Docente:** Andrés Felipe Beltrán Pinzón (`@afbeltranp`)  

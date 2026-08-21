@@ -1,6 +1,6 @@
 # 1. Introducción y Marco General
 
-[![Volver al Inicio](https://img.shields.io/badge/Wiki-Home-blue.svg)](Home)
+[← Volver al Inicio (Home)](Home)
 
 > **Universidad de La Sabana | Facultad de Ingeniería (2026-2)**  
 > **Integrantes:** Andrés Felipe Azcona Gómez, Martín Polo Santini, Laura Sofía González Rodríguez  

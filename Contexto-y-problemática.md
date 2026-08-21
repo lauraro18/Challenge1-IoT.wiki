@@ -1,6 +1,6 @@
 # 2. Contexto Regional y Planteamiento del Problema
 
-[![Volver al Inicio](https://img.shields.io/badge/Wiki-Home-blue.svg)](Home)
+[← Volver al Inicio (Home)](Home)
 
 ## 2.1. El Fenómeno de El Niño 2026 en la Sabana de Bogotá y Cundinamarca
 Durante el año 2026, la confirmación oficial del inicio anticipado del **Fenómeno de El Niño (ENSO)** por parte del Gobierno Nacional de Colombia y el **Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM)** [1] ha extremado drásticamente la vulnerabilidad ambiental, climática e hidrológica en el departamento de Cundinamarca y, de manera especial, en la provincia de **Sabana Centro**.
