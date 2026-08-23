@@ -782,7 +782,7 @@ de timeouts no bloqueantes en la rutina de ultrasonido) antes de la puesta en se
 En estricto cumplimiento de las directrices académicas estipuladas en el numeral 2 del enunciado de la asignatura (*Uso ético y transparente de herramientas de IA generativa*), se presenta la siguiente declaración detallada:
 
 ### 1. Herramientas de Inteligencia Artificial Consultadas
-- **Modelo / Asistente:** Google Gemini / DeepMind Antigravity AI Engine.
+- **Modelo / Asistente:** Google Gemini / DeepMind Antigravity AI Engine / Claude
 
 ### 2. Transcripción y Registro de Instrucciones (Prompts) Enviadas a la IA
 Durante el ciclo de desarrollo, el equipo empleó el asistente de IA como consultor técnico en tres frentes específicos:
@@ -792,6 +792,8 @@ Durante el ciclo de desarrollo, el equipo empleó el asistente de IA como consul
   > *"Al inicializar la pantalla OLED SSD1306 junto al sensor BME280 en ESP32, la pantalla no enciende si no se define el pin OLED_RESET. ¿Cuál es la asignación de pines óptima para reubicar el HC-SR04 a GPIO 19/18 y dejar GPIO 16 para el reset de la pantalla?"*
 - **Consulta de Modelado Físico-Matemático**:
   > *"Estructura una fórmula matemática simplificada de balance de demanda evaporativa (EESI) para la Sabana de Bogotá a 2600 msnm que combine temperatura, humedad relativa, presión barométrica y radiación solar en lux, expresada en LaTeX."*
+- **Consultas de revisión del Markdown**:
+  > *"Revisa la Wiki que estuvimos haciendo para este proyecto de IoT, asegúrate de que los formatos y gráficas estén bien basados en todo lo que se ha hecho."*
 
 ### 3. Metodología de Validación y Aplicación a la Solución
 - **Verificación en Hojas de Datos (Datasheets)**: Todas las asignaciones de pines sugeridas fueron confrontadas directamente con el *ESP32 Technical Reference Manual* y el *Pinout Diagram* de Espressif Systems para verificar que los pines seleccionados no interfirieran con los pines de strapping (`GPIO 0, 2, 12, 15`) durante el arranque.
