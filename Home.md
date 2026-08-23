@@ -176,7 +176,7 @@ graph TD
 
     CORE --> FUSION
 
-    FUSION -->|I2C Data (Addr: 0x3C)| OLED
+    FUSION -->|"I2C Data (Addr: 0x3C)"| OLED
     FUSION -->|GPIO 25, 26, 27| LEDS
     FUSION -->|GPIO 32| BUZZ
 ```
