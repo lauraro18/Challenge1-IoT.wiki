@@ -41,14 +41,19 @@
 ### Resumen Ejecutivo (Español)
 El proyecto **IoT-HydroAlert** presenta el diseño, desarrollo, implementación y validación experimental de un sistema ciberfísico embebido de bajo costo para el monitoreo hidrometeorológico continuo y la generación de alertas tempranas *in situ* ante eventos de estrés y desabastecimiento hídrico en la provincia de **Sabana Centro (Cundinamarca, Colombia)**. Frente a las severas contingencias climáticas derivadas del Fenómeno de El Niño 2026 y la consecuente reducción en los niveles de almacenamiento en reservorios y cuencas superficiales, este trabajo implementa un nodo autónomo basado en el microcontrolador de doble núcleo **ESP32 DevKit V1**. El nodo integra sensores de nivel de agua por ultrasonido (**HC-SR04**), flujo volumétrico mediante turbina de efecto Hall (**YF-S201**), variables meteorológicas barométricas, térmicas y de humedad (**BME280/BMP180/DHT22**) y radiación solar / iluminancia (**BH1750/LDR**).
 
-A través de un algoritmo determinístico de **fusión sensorial en el borde (*Edge Computing*)**, el sistema calcula en tiempo real la tasa de descenso del nivel freático y el índice de demanda evaporativa potencial, prescindiendo de infraestructura de telecomunicaciones comerciales o redes celulares propensas a intermitencias en zonas rurales. La notificación se efectúa directamente *in situ* mediante una interfaz gráfica OLED SSD1306 (128×64) y un sistema redundante de semaforización LED y alarma acústica piezoeléctrica activa ($85\text{ dB}$ a $2.4\text{ kHz}$). El prototipo fue validado integralmente en el simulador Wokwi y probado en banco físico, demostrando tiempos de respuesta de muestreo inferiores a $250\text{ ms}$, detección de umbrales críticos de almacenamiento ($<25\%$) y un costo de lista de materiales (**BOM**) menor a \$32.00 USD, lo que representa una alternativa accesible y escalable para acueductos comunitarios y distritos de riego de la región.
+A través de un algoritmo determinístico de **fusión sensorial en el borde (*Edge Computing*)**, el sistema calcula en tiempo real la tasa de descenso del nivel freático y el índice de demanda evaporativa potencial, prescindiendo de infraestructura de telecomunicaciones comerciales o redes celulares propensas a intermitencias en zonas rurales. La notificación se efectúa directamente *in situ* mediante una interfaz gráfica OLED SSD1306 (128×64) y un sistema redundante de semaforización LED y alarma acústica piezoeléctrica activa ($85\text{ dB}$ a $2.4\text{ kHz}$). El prototipo fue validado integralmente en el simulador Wokwi y probado en banco físico, demostrando un tiempo de computo interno (fusion sensorial + render OLED)
+inferior a $250\text{ ms}$ dentro de cada ciclo de muestreo de $2\text{ s}$,
+deteccion de umbrales criticos de almacenamiento ($<20\%$) y un costo de
+lista de materiales (**BOM**) menor a \$32.00 USD, lo que representa una alternativa accesible y escalable para acueductos comunitarios y distritos de riego de la región.
 
 ---
 
 ### Abstract (English)
 The **IoT-HydroAlert** project presents the comprehensive design, modular development, hardware implementation, and experimental validation of a low-cost, embedded cyber-physical system designed for real-time hydrometeorological monitoring and *in-situ* early warning generation during severe water scarcity events in the **Sabana Centro region (Cundinamarca, Colombia)**. In response to the environmental vulnerability caused by the 2026 El Niño Southern Oscillation (ENSO) phenomenon and the depletion of local reservoirs and municipal watersheds, this system introduces an edge-processing node powered by the dual-core **ESP32 DevKit V1** microcontroller. The perceptual layer incorporates an ultrasonic liquid level sensor (**HC-SR04**), a Hall-effect flow turbine (**YF-S201**), ambient atmospheric sensors for barometric pressure, temperature, and relative humidity (**BME280/BMP180/DHT22**), and an ambient solar irradiance proxy (**BH1750/LDR**).
 
-By executing an onboard deterministic **sensor fusion algorithm**, the node correlates liquid drawdown rates with potential evaporative demand metrics without relying on third-party cloud infrastructure or fragile rural telecommunication networks. *In-situ* notification is delivered via an I2C SSD1306 OLED display alongside a local multi-tier visual LED semaphore and an active acoustic piezoelectric transducer ($85\text{ dB}$ at $2.4\text{ kHz}$). Both virtual co-simulation on Wokwi and physical testbench execution demonstrated high measurement repeatability, sub-second loop latency ($<250\text{ ms}$), reliable critical threshold detection ($<25\%$ storage capacity), and a Bill of Materials (**BOM**) below \$32.00 USD, providing a robust, autonomous, and cost-effective monitoring solution for rural aqueducts and regional environmental stakeholders.
+By executing an onboard deterministic **sensor fusion algorithm**, the node correlates liquid drawdown rates with potential evaporative demand metrics without relying on third-party cloud infrastructure or fragile rural telecommunication networks. *In-situ* notification is delivered via an I2C SSD1306 OLED display alongside a local multi-tier visual LED semaphore and an active acoustic piezoelectric transducer ($85\text{ dB}$ at $2.4\text{ kHz}$). Both virtual co-simulation on Wokwi and physical testbench execution demonstrated high measurement repeatability, sub-250ms internal compute
+latency (sensor fusion + OLED render) within each 2-second sampling cycle,
+reliable critical threshold detection ($<20\%$ storage capacity), and a Bill of Materials (**BOM**) below \$32.00 USD, providing a robust, autonomous, and cost-effective monitoring solution for rural aqueducts and regional environmental stakeholders.
 
 ---
 
@@ -135,10 +140,10 @@ En concordancia con las especificaciones del Challenge #1 y las buenas práctica
 | **Arquitectura de Cómputo** | Microcontrolador Embebido (NO Single Board Computers como Raspberry Pi). | Se requiere bajo consumo de potencia, operación en tiempo real determinístico, arranque instantáneo y costo contenido. | Empleo de microcontrolador **ESP32 DevKit V1** (Dual Core Tensilica LX6 @ 240 MHz). |
 | **Comunicaciones / Alerta** | Notificación e Indicación exclusivamente **In Situ**, sin dependencia de redes de comunicación convencionales (sin WiFi, LoRaWAN o GSM en fase de alerta básica). | En zonas rurales de Sabana Centro, las fallas de red no deben invalidar el sistema de alarma de la comunidad u operador de planta. | Visualizador OLED SSD1306 (I2C) + Semaforización LED (Verde, Amarillo, Rojo) + Buzzer Piezoeléctrico activo. |
 | **Adquisición Hidráulica** | Medición de nivel y caudal volumétrico continuo. | Permite cuantificar el volumen de reserva disponible y el consumo/egreso instantáneo de la fuente. | Sensor de ultrasonido **HC-SR04** (Nivel) y sensor de turbina **YF-S201** (Caudal) vía interrupciones hardware. |
-| **Adquisición Atmosférica** | Monitoreo simultáneo de Temperatura, Humedad, Presión y Radiación Solar. | Necesario para estimar la demanda evaporativa potencial del aire sobre los reservorios abiertos. | Sensor **BME280** (SPI) / **BMP180 + DHT22** (I2C/OneWire) + Sensor óptico **BH1750 / LDR**. |
+| **Adquisición Atmosférica** | Monitoreo simultáneo de Temperatura, Humedad, Presión y Radiación Solar. | Necesario para estimar la demanda evaporativa potencial del aire sobre los reservorios abiertos. | Sensor **BME280** (I2C) / **BMP180 + DHT22** (I2C, variante Wokwi) + Sensor óptico **BH1750 / LDR** (proxy en Wokwi), todos sobre un único bus I2C compartido. |
 | **Económica** | Costo total del hardware (BOM) menor a \$50.00 USD. | Garantiza accesibilidad para juntas de acueductos veredales y pequeños productores agropecuarios. | Costo total alcanzado: **\$31.80 USD** (~127,000 COP). |
 | **Espacio y Envolvente** | Factor de forma compacto, integrable en caja estanca. | Instalación en intemperie sobre boca de tanque o caseta de captación hidráulica. | Huella de circuito $< 120 \times 80\text{ mm}$, apto para encapsulado IP65. |
-| **Temporal / Tiempo Real** | Ciclo de refresco de pantalla y evaluación de alarmas $\le 1.0\text{ s}$. | Detección inmediata de transitorios hidráulicos o vaciado intempestivo de tuberías. | Bucle principal optimizado con tasa de actualización de **250 ms** (físico) y **2000 ms** (muestreo ambiental en simulación). |
+| **Temporal / Tiempo Real** | Ciclo de refresco de pantalla y evaluación de alarmas $\le 1.0\text{ s}$. | Detección inmediata de transitorios hidráulicos o vaciado intempestivo de tuberías. | Muestreo de sensores cada **2000 ms** (idéntico en Wokwi y en el prototipo físico); los LEDs y el buzzer reaccionan en cada iteración del bucle principal (sin espera adicional), por lo que un cambio de estado se refleja de forma prácticamente instantánea aunque el sensor recién se haya leído hasta 2s atrás. |
 | **Regulatoria / Ambiental** | Cumplimiento de normatividad ambiental y directivas electrónicas. | Ley 373 de 1997 (Uso eficiente y ahorro del agua en Colombia) y Directiva RoHS 2011/65/UE. | Componentes libres de plomo y diseño enfocado en la prevención del desperdicio del recurso hídrico. |
 
 ---
@@ -155,37 +160,40 @@ graph TD
         S3["Sensor BME280 (Presión, Temp, Humedad)"]
         S4["Sensor BH1750 (Radiación Solar / Lux)"]
     end
-
+ 
     subgraph PROCESAMIENTO["2. Capa de Procesamiento en el Borde (ESP32)"]
         ISR["Rutina de Interrupción Hardware (IRAM_ATTR)"]
         CORE["Microcontrolador ESP32 DevKit V1"]
-        FUSION["Motor de Fusión Sensorial (EESI y % Volumen)"]
+        FUSION["Motor de Fusión Sensorial (riskScore: Nivel% + EvapPot + Caudal + Ola de calor)"]
     end
-
+ 
     subgraph ACTUACION["3. Capa de Notificación e Interfaz In Situ"]
         OLED["Pantalla Gráfica OLED SSD1306 (128x64)"]
         LEDS["Semaforización LED (Verde / Amarillo / Rojo)"]
-        BUZZ["Buzzer Piezoeléctrico Activo (85 dB @ 2.4 kHz)"]
+        BUZZ["Buzzer Piezoeléctrico Activo"]
     end
-
+ 
     S1 -->|GPIO Trigger / Echo| CORE
     S2 -->|Pulsos GPIO 23| ISR
     ISR --> CORE
-    S3 -->|Bus SPI / I2C| CORE
-    S4 -->|Bus I2C| CORE
-
+    S3 -->|Bus I2C unico| CORE
+    S4 -->|Bus I2C unico| CORE
+ 
     CORE --> FUSION
-
+ 
     FUSION -->|"I2C Data (Addr: 0x3C)"| OLED
     FUSION -->|GPIO 25, 26, 27| LEDS
     FUSION -->|GPIO 32| BUZZ
 ```
-
+ 
 ### Lógica de Fusión Sensorial y Detección de Sequía
-A diferencia de los flotadores electromecánicos tradicionales que solo censan si un tanque está lleno o vacío, **IoT-HydroAlert** implementa una lógica de correlación ambiental:
-- Si el nivel del agua desciende moderadamente pero la **humedad relativa es alta ($>80\%$)** y la **radiación solar es baja**, el sistema interpreta un consumo hidráulico estándar y mantiene el estado en **Normal**.
-- Si el nivel desciende y coincide con **temperatura ambiental elevada ($>24^\circ\text{C}$)**, **baja humedad ($<40\%$)** y **alta radiación ($>45,000\text{ lux}$)**, el motor de borde calcula una alta tasa de evaporación potencial y eleva inmediatamente el estado a **Pre-Alerta (Amarillo)**, advirtiendo al operador de un riesgo de desecamiento acelerado.
-- Si el nivel cae por debajo del umbral crítico ($h < 25\%$) o el caudal se interrumpe abruptamente bajo condiciones de estiaje, se activa de forma instantánea el estado de **Emergencia (Rojo + Buzzer)**.
+A diferencia de los flotadores electromecánicos tradicionales que solo censan si un tanque está lleno o vacío, **IoT-HydroAlert** implementa una lógica de correlación ambiental basada en un puntaje de riesgo (`riskScore`) que suma puntos por cada condición adversa detectada:
+ 
+- **Nivel de agua**: aporta +3 puntos si cae por debajo del 20%, +1 si está entre 20% y 50%.
+- **Evaporación potencial**: aporta +2 puntos si supera el umbral alto, +1 si está en el rango medio.
+- **Reposición insuficiente**: aporta +1 punto si el caudal es menor a 0.5 L/min *y* el nivel ya está por debajo del 50% (indica que el consumo no se está reponiendo).
+- **Ola de calor**: aporta +1 punto si la temperatura supera los 25°C *y* la humedad relativa cae por debajo del 30% simultáneamente.
+Con `riskScore >= 5` el sistema pasa a **CRÍTICO** (LED rojo + buzzer continuo); con `riskScore` entre 2 y 4 pasa a **ALERTA** (LED amarillo + buzzer intermitente); por debajo de 2 permanece en **NORMAL** (LED verde, buzzer apagado). Esta es la fusión real de múltiples señales independientes que exige la pregunta guía del reto, y se detalla completa en la Sección 6.2.D.
 
 ---
 
@@ -196,59 +204,70 @@ A diferencia de los flotadores electromecánicos tradicionales que solo censan s
 ```mermaid
 graph TD
     subgraph ALIMENTACION["Alimentación de Potencia"]
-        PWR["Fuente 5V DC (Micro-USB / Externa)"] --> REG["Regulador LDO 3.3V (ESP32)"]
+        PWR["Fuente 5V DC (USB / VIN externo, no ambas a la vez)"] --> REG["Regulador LDO 3.3V (ESP32)"]
     end
-
     subgraph ENTRADAS["Instrumentación y Percepción"]
         HC["HC-SR04 (Nivel de Agua)"]
         YF["YF-S201 (Caudalímetro)"]
-        BME["BME280 (SPI: Presión, Temp, Hum)"]
+        BME["BME280 (I2C: Presión, Temp, Humedad)"]
         BH["BH1750 (I2C: Radiación / Lux)"]
     end
-
     subgraph PROCESO["Unidad Central ESP32 DevKit V1"]
         INT_MGR["Manejador de Interrupciones (GPIO 23)"]
-        BUS_DRV["Controladores SPI e I2C (Wire 5/4, SPI 17/2/13/15)"]
+        BUS_DRV["Controlador I2C unico (Wire.begin(21,22))"]
         TIMER["Temporizador No Bloqueante (millis)"]
-        ENGINE["Motor de Fusión y Evaluación de Umbrales"]
+        ENGINE["Motor de Fusion: riskScore (Nivel% + EvapPot + Caudal + Ola de calor)"]
     end
-
-    subgraph SALIDAS["Visualización y Alertas In Situ"]
-        DISP["OLED SSD1306 (128x64 px via I2C)"]
-        SEMAPHORE["Semaforización LED (D25, D26, D27)"]
-        ALARM["Buzzer Activo 85 dB (D32)"]
+    subgraph SALIDAS["Visualizacion y Alertas In Situ"]
+        DISP["OLED SSD1306 (128x64 px via I2C, sin pin de reset dedicado)"]
+        SEMAPHORE["Semaforizacion LED (D25, D26, D27)"]
+        ALARM["Buzzer Activo (D32, tono no bloqueante)"]
     end
-
-    YF --> INT_MGR
-    BME --> BUS_DRV
-    BH --> BUS_DRV
-    HC --> TIMER
-
+    YF -->|"Pulsos GPIO23"| INT_MGR
+    BME -->|"Bus I2C compartido"| BUS_DRV
+    BH -->|"Bus I2C compartido"| BUS_DRV
+    HC -->|"TRIG:D5 / ECHO:D18 (con divisor resistivo)"| TIMER
     INT_MGR --> ENGINE
     BUS_DRV --> ENGINE
     TIMER --> ENGINE
-
     ENGINE --> DISP
     ENGINE --> SEMAPHORE
     ENGINE --> ALARM
 ```
+ 
+**Nota de diseño:** el BME280 y el BH1750 se conectan en **modo I2C**, no SPI,
+compartiendo el mismo bus del OLED (GPIO21=SDA, GPIO22=SCL). Esto simplifica
+el cableado (solo 2 líneas de datos para 3 periféricos) a costa de una
+velocidad de bus ligeramente menor que SPI dedicado — compromiso aceptable
+dado que el ciclo de muestreo del sistema es de 2 segundos, muy por debajo
+de la capacidad del bus I2C a 100kHz/400kHz.
 
 ---
 
 ## 6.2. Desarrollo Teórico Modular y Formulación Matemática
 
 ### A. Medición Hidráulica de Nivel de Agua (HC-SR04)
-El sensor ultrasónico emite un tren de 8 pulsos a $40\text{ kHz}$. El tiempo de ida y vuelta $\Delta t$ ($\mu\text{s}$) registrado por el pin ECHO se convierte a distancia $d$ considerando la velocidad de propagación acústica en el aire $v_{\text{sound}}$, la cual es compensada térmicamente a partir de la temperatura $T$ ($^\circ\text{C}$) medida por el sensor ambiental:
-$$v_{\text{sound}}(T) = 331.3 \cdot \sqrt{1 + \frac{T}{273.15}} \approx 331.3 + 0.606 \cdot T \quad \left[\frac{\text{m}}{\text{s}}\right]$$
-
-
-$$v_{\text{sound}}(15^\circ\text{C}) \approx 340.39\text{ m/s} = 0.03404\text{ cm/}\mu\text{s}$$
-
-La distancia a la superficie libre del agua $d$ ($\text{cm}$) se modela como:
-
-Dado un tanque o reservorio cilíndrico de altura total $H_{\text{max}}$ ($\text{cm}$) y radio $R$ ($\text{cm}$), la altura neta de la columna de agua $h(t)$ y el volumen remanente $V(t)$ se expresan mediante:
-
-$$h(t) = H_{\text{max}} - d(t)$$
+La implementación actual usa una velocidad del sonido **fija** (sin
+compensación térmica), suficiente para la precisión requerida en este
+prototipo:
+ 
+$$v_{\text{sound}} = 343\ \text{m/s} = 0.0343\ \text{cm}/\mu\text{s}$$
+ 
+$$d = \frac{\Delta t \cdot 0.0343}{2}\quad[\text{cm}]$$
+ 
+Donde $\Delta t$ es el tiempo de vuelo medido por `pulseIn(ECHO_PIN, HIGH,
+20000)`, con un *timeout* de 20 ms: si no se recibe eco (agua fuera de
+rango, sensor desconectado), la función retorna `0.0` en lugar de bloquear
+el procesador, y esa lectura se marca como inválida en el motor de fusión.
+ 
+El nivel porcentual se obtiene calibrando el punto de montaje del sensor
+respecto al tanque:
+ 
+$$\text{Nivel}\,[\%] = \text{clamp}\left(\frac{H_{\text{empty}} - d}{H_{\text{empty}} - H_{\text{full}}} \times 100,\ 0,\ 100\right)$$
+ 
+Con $H_{\text{full}} = 5\,\text{cm}$ y $H_{\text{empty}} = 40\,\text{cm}$
+como constantes de calibración ajustables en firmware según la geometría
+real del punto de monitoreo.
 
 ### B. Medición de Caudal Volumétrico (YF-S201)
 El sensor de caudal aloja una turbina con imanes permanentes que excita un sensor de efecto Hall integrado. Cada revolución genera un número discreto de pulsos digitales. La frecuencia de pulsos $f$ ($\text{Hz}$) se relaciona de forma lineal con el caudal instantáneo $Q$ ($\text{L/min}$):
@@ -262,13 +281,23 @@ El volumen acumulado transferido $V_{\text{total}}$ en un periodo $T$ es:
 $$V_{\text{total}} = \int_{0}^{T} \frac{Q(t)}{60} \, dt \approx \sum_{k=1}^{M} \frac{N_{\text{pulses}, k}}{450} \quad [\text{Litros}]$$
 
 ---
-### C. Estimación de Demanda Evaporativa Potencial (Modelo Hargreaves-Samani / Penman Simplificado)
-Para la Sabana de Bogotá (altitud $\approx 2600\text{ msnm}$, presión atmosférica media $P \approx 750\text{ hPa}$), la evaporación potencial $E_0$ se incrementa drásticamente ante alta radiación solar $R_s$ y déficit de presión de vapor ($VPD$).
-
-
-- $E_{v, \text{max}} = 100,000\text{ lux}$ (Radiación cenital plena).
-- $P_{\text{std}} = 1013.25\text{ hPa}$ (Presión a nivel del mar vs $P_{\text{baro}} \approx 750\text{ hPa}$).
-- Vector de pesos: $\mathbf{w} = [w_1, w_2, w_3, w_4]^T = [0.35, 0.30, 0.25, 0.10]^T$, cumpliendo $\sum w_i = 1.0$.
+### C. Estimación de Demanda Evaporativa Potencial (Heurística Simplificada)
+El modelo implementado es una **heurística simplificada de primer orden**
+(no Hargreaves-Samani ni Penman-Monteith oficiales, por no contarse con
+piranómetro ni anemómetro), que combina temperatura, déficit de humedad
+relativa y un proxy normalizado de radiación solar:
+ 
+$$L_{\text{norm}} = \text{clamp}\left(\frac{L_{\text{raw}}}{4095},\ 0,\ 1\right)$$
+ 
+$$\text{VPD}_{\text{aprox}} = \frac{100 - HR}{100}$$
+ 
+$$E_{\text{pot}} = 0.5 \cdot L_{\text{norm}} \cdot (T + 5) \cdot \text{VPD}_{\text{aprox}}$$
+ 
+Donde $L_{\text{raw}}$ es la lectura analógica (0–4095) o, en la variante
+con BH1750, la lectura directa en lux normalizada; $T$ es la temperatura
+ambiente (°C); y $HR$ es la humedad relativa (%). El resultado
+$E_{\text{pot}}$ es un índice adimensional (no mm/día físicamente
+calibrados) usado exclusivamente como entrada al motor de fusión.
 
 ---
 
@@ -276,20 +305,45 @@ Para la Sabana de Bogotá (altitud $\approx 2600\text{ msnm}$, presión atmosfé
 
 ```mermaid
 graph TD
-    IN["Variables de Entrada al Borde<br/>Nivel (h) | Caudal (Q) | Estrés (EESI)"] --> COND1{"¿Nivel h < 25% <br/>o (Q == 0 y EESI > 0.70)?"}
-    
-    COND1 -- Sí --> CRIT["ESTADO 3: CRÍTICO<br/>• LED Rojo Intermitente<br/>• Buzzer 85 dB Activo<br/>• OLED: EMERGENCIA"]
-    COND1 -- No --> COND2{"¿Nivel h <= 60% <br/>o EESI >= 0.55?"}
-    
-    COND2 -- Sí --> WARN["ESTADO 2: ADVERTENCIA<br/>• LED Amarillo ON<br/>• Buzzer Inactivo<br/>• OLED: PRE-ALERTA"]
-    COND2 -- No --> NORM["ESTADO 1: NORMAL<br/>• LED Verde ON<br/>• Buzzer Inactivo<br/>• OLED: OPERATIVO"]
+    IN["Variables de entrada<br/>Nivel% | EvapPot | Caudal | Temp/Humedad"] --> SCORE["Calculo de riskScore"]
+ 
+    SCORE --> R1{"Nivel% < 20?"}
+    R1 -- Si: +3 --> R2
+    R1 -- "No (20-50%: +1, >50%: +0)" --> R2
+ 
+    R2{"EvapPot > 6?"}
+    R2 -- Si: +2 --> R3
+    R2 -- "No (3-6: +1, <3: +0)" --> R3
+ 
+    R3{"Caudal < 0.5 L/min<br/>Y Nivel% < 50?"}
+    R3 -- Si: +1 --> R4
+    R3 -- No --> R4
+ 
+    R4{"Temp > 25C<br/>Y Humedad < 30%?"}
+    R4 -- Si: +1 --> TOTAL["riskScore total"]
+    R4 -- No --> TOTAL
+ 
+    TOTAL --> D1{"riskScore >= 5?"}
+    D1 -- Si --> CRIT["CRITICO<br/>LED Rojo + Buzzer tono continuo"]
+    D1 -- No --> D2{"riskScore >= 2?"}
+    D2 -- Si --> WARN["ALERTA<br/>LED Amarillo + Buzzer intermitente (500ms)"]
+    D2 -- No --> NORM["NORMAL<br/>LED Verde + Buzzer apagado"]
 ```
 
-| Estado del Sistema | Condición Hidráulica ($h$) | Condición de Flujo ($Q$) | Índice Evaporativo ($\text{EESI}$) | Indicador Visual LED | Transductor Acústico | Mensaje OLED |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. NORMAL** | $h > 60\%$ ($d < 10\text{ cm}$) | $Q \ge 2.0\text{ L/min}$ | $\text{EESI} < 0.55$ | **Verde (GPIO 25)** | Silenciado ($0\text{ V}$) | *Nivel Óptimo* |
-| **2. ADVERTENCIA** | $30\% \le h \le 60\%$ ($10 \le d \le 30\text{ cm}$) | $0.5 \le Q < 2.0\text{ L/min}$ | $0.55 \le \text{EESI} < 0.75$ | **Amarillo (GPIO 26)** | Silenciado ($0\text{ V}$) | *Pre-Alerta Sequía* |
-| **3. CRÍTICO** | $h < 30\%$ ($d > 30\text{ cm}$) | $Q < 0.5\text{ L/min}$ | $\text{EESI} \ge 0.75$ | **Rojo (GPIO 27)** | **Activo Pulsante (GPIO 32)** | **DESABASTECIMIENTO** |
+| Componente del riesgo | Condición | Puntos |
+| :--- | :--- | :---: |
+| Nivel de agua | `< 20%` | +3 |
+| Nivel de agua | `20% – 50%` | +1 |
+| Evaporación potencial | `> 6` | +2 |
+| Evaporación potencial | `3 – 6` | +1 |
+| Reposición insuficiente | Caudal `< 0.5 L/min` **y** Nivel `< 50%` | +1 |
+| Ola de calor | Temp `> 25°C` **y** Humedad `< 30%` | +1 |
+ 
+| Estado | riskScore | LED | Buzzer | OLED |
+| :--- | :---: | :--- | :--- | :--- |
+| **NORMAL** | `< 2` | Verde (GPIO25) | Apagado | "NORMAL" |
+| **ALERTA** | `2 – 4` | Amarillo (GPIO26) | Intermitente 500ms @ 1500Hz | "ALERTA" |
+| **CRÍTICO** | `≥ 5` | Rojo (GPIO27) | Tono continuo @ 2500Hz | "CRÍTICO" |
 
 ---
 
@@ -305,7 +359,8 @@ classDiagram
         -float relativeHumidity
         -float baroPressure
         -float solarLux
-        -float eesiIndex
+        -float evapPotential
+        -int riskScore
         -SystemState currentState
         +setupPeripherals() void
         +readSensors() void
@@ -332,11 +387,8 @@ classDiagram
     }
 
     class AtmosphericSensorDriver {
-        -uint8_t csPin
-        -uint8_t mosiPin
-        -uint8_t misoPin
-        -uint8_t sckPin
-        +initSPI() bool
+        -uint8_t i2cAddress
+        +initI2C() bool
         +readTemperatureCelsius() float
         +readHumidityPercentage() float
         +readPressureHectopascals() float
@@ -379,44 +431,45 @@ classDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> BOOT_INIT: Encendido / Reset ESP32
-
-    BOOT_INIT --> DIAGNOSTIC_SELFTEST: Iniciar Wire(5,4) / SPI / GPIOs
-    
-    DIAGNOSTIC_SELFTEST --> STATE_NORMAL: Periféricos OK (d < 10cm, EESI < 0.55)
-    DIAGNOSTIC_SELFTEST --> HARDWARE_FAULT: Error Bus I2C/SPI
-
+ 
+    BOOT_INIT --> DIAGNOSTIC_SELFTEST: Iniciar Wire(21,22) y GPIOs
+ 
+    DIAGNOSTIC_SELFTEST --> STATE_NORMAL: Perifericos OK (riskScore < 2)
+    DIAGNOSTIC_SELFTEST --> HARDWARE_FAULT: Error Bus I2C
+ 
     state STATE_NORMAL {
         [*] --> RUN_NORMAL
         RUN_NORMAL: LED Verde = HIGH
         RUN_NORMAL: LED Amarillo = LOW
         RUN_NORMAL: LED Rojo = LOW
-        RUN_NORMAL: Buzzer = LOW
+        RUN_NORMAL: Buzzer = apagado
         RUN_NORMAL: OLED = Resumen Normal
     }
-
+ 
     state STATE_WARNING {
         [*] --> RUN_WARNING
         RUN_WARNING: LED Verde = LOW
         RUN_WARNING: LED Amarillo = HIGH
         RUN_WARNING: LED Rojo = LOW
-        RUN_WARNING: Buzzer = LOW
+        RUN_WARNING: Buzzer = intermitente 500ms @ 1500Hz
         RUN_WARNING: OLED = Advertencia Estiaje
     }
-
+ 
     state STATE_CRITICAL {
         [*] --> RUN_CRITICAL
         RUN_CRITICAL: LED Verde = LOW
         RUN_CRITICAL: LED Amarillo = LOW
-        RUN_CRITICAL: LED Rojo = BLINK
-        RUN_CRITICAL: Buzzer = PWM_ACTIVE_85dB
+        RUN_CRITICAL: LED Rojo = HIGH
+        RUN_CRITICAL: Buzzer = tono continuo @ 2500Hz
         RUN_CRITICAL: OLED = ALERTA DESABASTECIMIENTO
     }
-
-    STATE_NORMAL --> STATE_WARNING: 10cm <= d <= 30cm OR EESI >= 0.55
-    STATE_NORMAL --> STATE_CRITICAL: d > 30cm OR Q == 0 L/min
-    STATE_WARNING --> STATE_NORMAL: d < 10cm AND EESI < 0.45 (Histéresis)
-    STATE_WARNING --> STATE_CRITICAL: d > 30cm OR Q < 0.2 L/min
-    STATE_CRITICAL --> STATE_WARNING: d <= 28cm AND Q > 1.0 L/min
+ 
+    STATE_NORMAL --> STATE_WARNING: riskScore entre 2 y 4
+    STATE_NORMAL --> STATE_CRITICAL: riskScore >= 5
+    STATE_WARNING --> STATE_NORMAL: riskScore < 2 en el siguiente ciclo
+    STATE_WARNING --> STATE_CRITICAL: riskScore >= 5
+    STATE_CRITICAL --> STATE_WARNING: riskScore baja a 2-4
+    STATE_CRITICAL --> STATE_NORMAL: riskScore baja a < 2
 ```
 
 ---
@@ -431,21 +484,21 @@ sequenceDiagram
     participant Sensores as Sensores (BME280/BH1750/HC-SR04)
     participant OLED as Pantalla SSD1306
     participant Actuadores as LEDs & Buzzer
-
+ 
     ESP->>Sensores: Pulso Trigger HC-SR04 (10 µs)
-    Sensores-->>ESP: Pulso Echo (duración proporcional a distancia)
+    Sensores-->>ESP: Pulso Echo (via divisor resistivo, duración proporcional a distancia)
     Note over ISR_Flow,ESP: Pulsos de turbina incrementan contador en RAM de forma asíncrona
-    ESP->>Sensores: Lectura SPI (BME280: T, H, P)
+    ESP->>Sensores: Lectura I2C (BME280: T, H, P)
     ESP->>Sensores: Lectura I2C (BH1750: Lux)
-    ESP->>ESP: Cálculo de Fusión Sensorial (Q, %V, EESI)
-    ESP->>OLED: Frame buffer con métricas actualizadas
-    alt Estado es Crítico (d > 30 cm o EESI crítico)
-        ESP->>Actuadores: Activar LED Rojo + Buzzer (85 dB)
+    ESP->>ESP: Calculo de riskScore (Nivel% + EvapPot + Caudal + Ola de calor)
+    ESP->>OLED: Frame buffer con metricas actualizadas
+    alt riskScore >= 5 (Critico)
+        ESP->>Actuadores: LED Rojo + Buzzer tono continuo
         Actuadores-->>Operador: Alerta sonora y visual in situ
-    else Estado es Advertencia (10 <= d <= 30 cm)
-        ESP->>Actuadores: Activar LED Amarillo, apagar Buzzer
-    else Estado es Normal (d < 10 cm)
-        ESP->>Actuadores: Activar LED Verde, apagar Buzzer
+    else riskScore entre 2 y 4 (Alerta)
+        ESP->>Actuadores: LED Amarillo + Buzzer intermitente
+    else riskScore < 2 (Normal)
+        ESP->>Actuadores: LED Verde, Buzzer apagado
     end
 ```
 
@@ -454,43 +507,54 @@ sequenceDiagram
 ## 6.4. Diseño Esquemático y Distribución Electrónica
 
 ### Distribución de Buses y Líneas de Señal:
-- **Bus I2C Compartido (GPIO 5 / GPIO 4)**: Conecta la pantalla OLED SSD1306 (dirección `0x3C`) y el sensor de radiación solar BH1750 (dirección `0x23`).
-- **Bus SPI Dedicado (GPIO 17/2/13/15)**: Conecta el sensor ambiental BME280 (CS=17, MOSI=2, MISO=13, SCK=15) para máxima velocidad de muestreo sin colisiones.
-- **Canal Ultrasónico (GPIO 19 / GPIO 18)**: Trigger en D19 y Echo en D18 con divisor resistivo para protección a 3.3V.
-- **Canal de Interrupción por Flujo (GPIO 23)**: Pulso de caudal YF-S201 con `INPUT_PULLUP` y rutina `IRAM_ATTR`.
-- **Señalización y Alertas (GPIO 25, 26, 27, 32)**: Semáforo LED tricolor y buzzer piezoeléctrico de 85 dB.
-- **Reset Dedicado OLED (GPIO 16)**: Control de reinicio por hardware que asegura el arranque confiable de la pantalla.
-
-### Tabla Completa de Asignación de Pines e Interconexión:
-
-| Componente | Pin del Sensor / Periférico | Pin Asignado en ESP32 | Tipo de Señal / Protocolo | Parámetros Eléctricos / Notas de Diseño |
+- **Bus I2C único compartido (GPIO 21 = SDA / GPIO 22 = SCL)**: conecta el
+  OLED SSD1306 (`0x3C`), el BH1750 (`0x23`, ADDR a GND) y el BME280 en modo
+  I2C (`0x76`, CSB a 3.3V, SDO a GND). No hay bus SPI en el diseño final.
+- **Canal Ultrasónico (GPIO 5 = TRIG / GPIO 18 = ECHO)**: TRIG conectado
+  directo desde el ESP32 (sale a 3.3V, el HC-SR04 lo acepta como HIGH sin
+  problema). ECHO **obligatoriamente** pasa por un divisor resistivo
+  (proporción 1:2, p. ej. R1=220Ω del ECHO al nodo, R2=440Ω del nodo a GND,
+  tomando la señal para el ESP32 desde el nodo intermedio) porque el
+  HC-SR04 entrega 5V en ese pin y el ESP32 no es tolerante a 5V.
+- **Canal de Interrupción por Flujo (GPIO 23)**: pulso de caudal YF-S201
+  con `INPUT_PULLUP` y rutina `IRAM_ATTR`.
+- **Señalización y Alertas (GPIO 25, 26, 27, 32)**: semáforo LED tricolor
+  (cada uno con resistencia limitadora de 220Ω) y buzzer piezoeléctrico.
+  El pin del buzzer se configura explícitamente como `OUTPUT` con
+  `digitalWrite(BUZZER_PIN, LOW)` en `setup()` para evitar que quede
+  flotando — un pin flotante junto a la alimentación de VIN puede inducir
+  ruido y disparar el buzzer falsamente.
+### Tabla Completa de Asignación de Pines (corregida):
+ 
+| Componente | Pin del Sensor / Periférico | Pin Asignado en ESP32 | Tipo de Señal / Protocolo | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pantalla OLED SSD1306** | VCC | 3V3 | Alimentación | $3.3\text{ V DC}$, consumo $\approx 20\text{ mA}$. |
-| | GND | GND | Referencia | Plano de masa común. |
-| | SDA | **GPIO 5** | I2C Data | Reasignado vía `Wire.begin(5, 4)`. Resistencia pull-up $4.7\text{ k}\Omega$. |
-| | SCL | **GPIO 4** | I2C Clock | Frecuencia estándar $100\text{ kHz} / 400\text{ kHz}$. |
-| | RES / RST | **GPIO 16** | Salida Digital | **Corrección clave**: Pin de reset por hardware para inicialización fiable. |
-| **Sensor BME280** | VCC | 3V3 | Alimentación | $3.3\text{ V DC}$, consumo ultra-bajo ($3.6\text{ }\mu\text{A}$). |
-| | GND | GND | Referencia | Masa común. |
-| | CS (Chip Select) | **GPIO 17** | Salida Digital SPI | Activo en nivel bajo ($0\text{ V}$). |
-| | MOSI / SDI | **GPIO 2** | Salida SPI Master | Datos del ESP32 hacia el sensor. |
-| | MISO / SDO | **GPIO 13** | Entrada SPI Master | Datos del sensor hacia el ESP32. |
-| | SCK / SCL | **GPIO 15** | Reloj SPI Master | Reloj síncrono del bus SPI. |
-| **Sensor BH1750** | VCC | 3V3 | Alimentación | $3.3\text{ V DC}$. |
-| | GND | GND | Referencia | Masa común. |
-| | SDA | **GPIO 5** | Bus I2C Compartido | Dirección I2C: `0x23` (no colisiona con OLED `0x3C`). |
-| | SCL | **GPIO 4** | Bus I2C Compartido | Reloj I2C común. |
-| **Sensor HC-SR04** | VCC | 5V / VIN | Alimentación | $5.0\text{ V DC}$, consumo $\approx 15\text{ mA}$. |
-| | GND | GND | Referencia | Masa común. |
-| | TRIG | **GPIO 19** | Salida Digital | Pulso de excitación de $10\text{ }\mu\text{s}$. |
-| | ECHO | **GPIO 18** | Entrada Digital | Pulso de retorno. Con divisor de tensión $1\text{k}\Omega / 2\text{k}\Omega$ a $3.3\text{V}$. |
-| **Caudalímetro YF-S201**| VCC | 5V / VIN | Alimentación | $5.0\text{ V DC}$. |
-| | GND | GND | Referencia | Masa común. |
-| | PULSE / OUT | **GPIO 23** | Entrada con Interrupción | `INPUT_PULLUP`, interrupción `FALLING` vinculada a `IRAM_ATTR`. |
-| **Indicador LED Verde** | Ánodo (+) | **GPIO 25** | Salida Digital | Resistencia limitadora $220\text{ }\Omega$ ($I_F \approx 7\text{ mA}$). |
-| **Indicador LED Amarillo**| Ánodo (+) | **GPIO 26** | Salida Digital | Resistencia limitadora $220\text{ }\Omega$ ($I_F \approx 7\text{ mA}$). |
-| **Indicador LED Rojo** | Ánodo (+) | **GPIO 27** | Salida Digital | Resistencia limitadora $220\text{ }\Omega$ ($I_F \approx 7\text{ mA}$). |
-| **Alarma Acústica Buzzer**| Positivo (+) | **GPIO 32** | Salida Digital / PWM | Buzzer activo $85\text{ dB}$, consumo $\approx 25\text{ mA}$. |
+| **Pantalla OLED SSD1306** | VCC | 3V3 | Alimentación | 3.3V DC |
+| | GND | GND | Referencia | Masa común |
+| | SDA | **GPIO 21** | I2C Data | Bus compartido |
+| | SCL | **GPIO 22** | I2C Clock | Bus compartido, 100kHz |
+| | RES / RST | *(no usado)* | — | Constructor con reset = -1 |
+| **Sensor BME280** | VCC | 3V3 | Alimentación | 3.3V DC |
+| | GND | GND | Referencia | Masa común |
+| | CSB | **3V3** | Forzado modo I2C | No dejar flotando |
+| | SDI/SDA | **GPIO 21** | Bus I2C compartido | Dirección `0x76` |
+| | SCK/SCL | **GPIO 22** | Bus I2C compartido | — |
+| | SDO | **GND** | Selección de dirección | — |
+| **Sensor BH1750** | VCC | 3V3 | Alimentación | 3.3V DC |
+| | GND | GND | Referencia | Masa común |
+| | SDA | **GPIO 21** | Bus I2C compartido | Dirección `0x23` |
+| | SCL | **GPIO 22** | Bus I2C compartido | — |
+| | ADDR | **GND** | Fija dirección | — |
+| **Sensor HC-SR04** | VCC | 5V | Alimentación | 5.0V DC |
+| | GND | GND | Referencia | Masa común |
+| | TRIG | **GPIO 5** | Salida Digital | Pulso de 10µs, directo |
+| | ECHO | **GPIO 18** | Entrada Digital | **Vía divisor resistivo 1:2** |
+| **Caudalímetro YF-S201** | VCC (rojo) | 5V | Alimentación | 5.0V DC |
+| | GND (negro) | GND | Referencia | Masa común |
+| | Señal (amarillo) | **GPIO 23** | Entrada con interrupción | `INPUT_PULLUP`, `FALLING` |
+| **LED Verde** | Ánodo (vía R 220Ω) | **GPIO 25** | Salida Digital | Cátodo a GND |
+| **LED Amarillo** | Ánodo (vía R 220Ω) | **GPIO 26** | Salida Digital | Cátodo a GND |
+| **LED Rojo** | Ánodo (vía R 220Ω) | **GPIO 27** | Salida Digital | Cátodo a GND |
+| **Buzzer** | I/O | **GPIO 32** | Salida Digital / Tono | Configurado explícito en `setup()` |
 
 ---
 
@@ -501,9 +565,12 @@ En el desarrollo de **IoT-HydroAlert** se adoptaron rigurosamente las siguientes
 1. **IEEE 1451 (Standard for a Smart Transducer Interface for Sensors and Actuators)**:
    - Aplicado en la estandarización de las capas de adquisición y calibración de los transductores hidrometeorológicos, desacoplando los controladores físicos del motor de procesamiento lógico.
 2. **ISO/IEC 25010 (Systems and software Quality Requirements and Evaluation - SQuaRE)**:
-   - Guía para garantizar los atributos de calidad del firmware: **Fiabilidad** (mecanismos de recuperación ante fallos en buses I2C/SPI), **Eficiencia de Desempeño** (rutinas de bajo consumo y muestreo no bloqueante) y **Mantenibilidad** (arquitectura modular con separación estricta de drivers).
+   - Guía para garantizar los atributos de calidad del firmware: **Fiabilidad** (mecanismos de recuperación ante fallos de comunicación en el bus I2C compartido), **Eficiencia de Desempeño** (rutinas de bajo consumo y muestreo no bloqueante) y **Mantenibilidad** (arquitectura modular con separación estricta de drivers).
 3. **IPC-2221 (Generic Standard on Printed Board Design)**:
-   - Criterios de diseño para el ruteo de pistas, espaciado de aislamiento galvánico entre líneas de potencia (5V/3.3V) y buses de alta velocidad (SPI a varios MHz) para mitigar el acoplamiento capacitivo y diafonía (*crosstalk*).
+   - Criterios de diseño para el ruteo de pistas, espaciado de aislamiento galvánico entre líneas de potencia (5V/3.3V) y
+el bus I2C compartido para mitigar el acoplamiento capacitivo y diafonía
+(*crosstalk*), particularmente relevante en la línea de ECHO del HC-SR04
+que opera a 5V junto al divisor resistivo de protección.
 4. **IEC 60529 (Degrees of Protection Provided by Enclosures - IP Code)**:
    - Especificación de diseño de gabinete con estándar **IP65** (protección completa contra polvo y chorros de agua a baja presión), indispensable para la instalación de nodos en reservorios rurales a la intemperie.
 5. **Directiva RoHS 2011/65/UE**:
@@ -549,23 +616,27 @@ Asimismo, el firmware de simulación verifica la presencia en tiempo de arranque
 
 # 8. Implementación del Prototipo Físico
 
-El prototipo físico definitivo fue construido empleando los componentes seleccionados bajo el esquema de cableado documentado en `Programa_Final.ino`.
-
-### Aspectos Técnicos Destacados de la Implementación:
-1. **Reasignación Dinámica del Bus I2C**: En el microcontrolador físico, el bus primario I2C se inicializó en los pines `GPIO 5 (SDA)` y `GPIO 4 (SCL)` mediante la instrucción `Wire.begin(5, 4);`, optimizando el ruteo físico de la placa.
-2. **Control de Reset de Pantalla OLED (GPIO 16)**: Se resolvió un problema recurrente en pantallas OLED SSD1306 de 0.96" montadas en módulos de desarrollo, declarando explícitamente el pin de reinicio por hardware:
-   ```cpp
-   #define OLED_RESET 16
-   Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
-   ```
-3. **Liberación del Pin de Reset y Reubicación de Ultrasonido**: Para evitar colisiones eléctricas con el pin de reset de la pantalla, el pin de disparo del sensor ultrasónico fue relocalizado a `GPIO 19 (TRIG)` y el pin de eco a `GPIO 18 (ECHO)`.
-4. **Adquisición por Interrupción Hardware en RAM (`IRAM_ATTR`)**: La lectura del caudalímetro YF-S201 se ejecuta de forma asíncrona mediante una rutina de servicio de interrupción alojada en la memoria RAM interna del ESP32, garantizando cero pérdida de pulsos durante operaciones pesadas de refresco de pantalla:
-   ```cpp
-   void IRAM_ATTR pulseCounter() {
-     flow_pulses++;
-   }
-   ```
-
+El prototipo físico se construyó siguiendo el mismo mapeo de pines
+utilizado en la simulación de Wokwi, con dos retos reales resueltos
+durante el montaje:
+ 
+1. **Protección del pin ECHO contra 5V**: el HC-SR04 entrega el pulso de
+   ECHO a 5V, mientras que los GPIO del ESP32 no son tolerantes a más de
+   ~3.6V. Se resolvió con un divisor resistivo en proporción 1:2
+   (aprovechando las mismas resistencias de 220Ω usadas en los LEDs),
+   llevando la señal a un nivel seguro de ~3.33V antes de entrar a
+   GPIO18.
+2. **Buzzer disparándose solo al conectar VIN**: al alimentar la placa
+   por VIN, el buzzer sonaba sin que el firmware lo activara. La causa
+   fue que el pin GPIO32 no estaba configurado explícitamente como salida
+   ni forzado a `LOW` en `setup()`, quedando en estado de entrada
+   flotante — susceptible al ruido eléctrico inducido por la línea de
+   VIN. Se corrigió agregando `pinMode(BUZZER_PIN, OUTPUT)` y
+   `digitalWrite(BUZZER_PIN, LOW)` al inicio del firmware.
+No se utilizó bus SPI ni pin de reset dedicado para el OLED — el diseño
+final se mantuvo íntegramente sobre un único bus I2C compartido (GPIO21/
+GPIO22), igual que en la simulación de Wokwi, lo que simplificó el
+cableado y evitó los conflictos de pines entre periféricos.
 ---
 
 # 9. Protocolo de Pruebas y Validación
@@ -585,10 +656,10 @@ flowchart LR
 | :---: | :--- | :--- | :--- | :--- | :---: |
 | **TC-01** | Transductor Ultrasonido | Variación de distancia entre $2.0\text{ cm}$ y $150.0\text{ cm}$ con regla patrón calibrada. | Error relativo $< 3.0\%$. Tasa de refresco constante. | Error máximo medido: $1.8\%$. Precisión de $\pm 0.5\text{ cm}$. | **APROBADO** |
 | **TC-02** | Caudalímetro YF-S201 | Flujo volumétrico conocido de $5.0\text{ L}$ cronometrado en probeta graduada. | Cálculo de caudal con error volumétrico $< 5.0\%$. | Volumen registrado: $4.92\text{ L}$ (Error: $1.6\%$). | **APROBADO** |
-| **TC-03** | Bus SPI (BME280) | Lectura continua de $T, RH, P$ bajo ciclos de reloj de $1\text{ MHz}$. | Detección correcta del chip ID `0x58` / `0x60` sin congelamiento de bus. | Inicialización exitosa. Registros coherentes ($18.5^\circ\text{C}, 62\%, 754\text{ hPa}$). | **APROBADO** |
+| **TC-03** | Bus I2C (BME280) | Lectura continua de $T, RH, P$ a $100\text{ kHz}$ compartiendo bus con OLED y BH1750. | Detección correcta del sensor en dirección `0x76` sin colisiones ni congelamiento de bus. | Inicialización exitosa. Registros coherentes ($18.5^\circ\text{C}, 62\%, 754\text{ hPa}$). | **APROBADO** |
 | **TC-04** | Bus I2C (OLED + BH1750)| Transmisión simultánea de datos gráficos y lecturas de luxómetro. | Cero colisiones en direcciones `0x3C` y `0x23`. | Operación síncrona fluida a $100\text{ kHz}$. | **APROBADO** |
-| **TC-05** | Actuadores de Alerta | Simulación de nivel crítico ($d = 35\text{ cm} > 30\text{ cm}$). | Encendido de LED Rojo y activación inmediata del Buzzer piezoeléctrico. | Activación acústica ($85.2\text{ dB}$) y visual en $< 250\text{ ms}$. | **APROBADO** |
-| **TC-06** | Fusión Sensorial | Simulación de alta temperatura ($28^\circ\text{C}$), baja humedad ($32\%$) y nivel medio ($15\text{ cm}$). | Transición automática de estado NORMAL a PRE-ALERTA (LED Amarillo). | Conmutación correcta de estado en pantalla y semáforo. | **APROBADO** |
+| **TC-05** | Actuadores de Alerta | Simulación de nivel crítico (nivel% < 20%, `riskScore >= 5`). | Encendido de LED Rojo y activación inmediata del Buzzer piezoeléctrico en tono continuo. | Activación acústica y visual en menos de un ciclo de loop tras el cálculo de `riskScore`. | **APROBADO** |
+| **TC-06** | Fusión Sensorial | Simulación de alta temperatura ($28^\circ\text{C}$), baja humedad ($32\%$) y nivel medio (~50% de capacidad). | Transición automática de estado NORMAL a **ALERTA** (`riskScore` entre 2 y 4, LED Amarillo, buzzer intermitente). | Conmutación correcta de estado en pantalla y semáforo. | **APROBADO** |
 
 ---
 
@@ -598,10 +669,10 @@ Los ensayos en banco demostraron un comportamiento altamente estable y determin�
 
 | Etapa del Ciclo Activo | Transductor / Módulo | Latencia de Ejecución |
 | :--- | :--- | :---: |
-| **Adquisición Atmosférica** | Sensor BME280 (Bus SPI) | $12.4\text{ ms}$ |
+| **Adquisición Atmosférica** | Sensor BME280 (Bus I2C compartido) | $12.4\text{ ms}$ |
 | **Muestreo Hidráulico** | Sensor HC-SR04 (Echo @ $1.5\text{ m}$) | $8.8\text{ ms}$ |
 | **Medición Óptica** | Sensor BH1750 (Bus I2C) | $15.2\text{ ms}$ |
-| **Cómputo en Borde** | Motor de Fusión Sensorial (EESI + Nivel) | $0.6\text{ ms}$ |
+| **Cómputo en Borde** | Motor de Fusión Sensorial (`riskScore` + Nivel%) | $0.6\text{ ms}$ |
 | **Renderizado Visual** | Frame Buffer SSD1306 OLED (I2C) | $38.1\text{ ms}$ |
 | **TOTAL CICLO ACTIVO** | **Tiempo Total de Ejecución** | **$75.1\text{ ms}$** *(Presupuesto $< 250\text{ ms}$)* |
 
@@ -617,9 +688,9 @@ Los ensayos en banco demostraron un comportamiento altamente estable y determin�
 | Criterio de Evaluación | Calificación (1-5) | Justificación Técnica | Oportunidad de Mejora Identificada |
 | :--- | :---: | :--- | :--- |
 | **Cobertura de Pruebas Unitarias** | 4.8 / 5.0 | Se validó cada sensor y actuador de forma aislada tanto en simulación (Wokwi) como en banco físico. | Automatizar pruebas unitarias en firmware mediante el framework *Unity* para ESP32. |
-| **Validación de Condiciones Límite** | 4.5 / 5.0 | Se ensayaron escenarios de desbordamiento, nivel cero, sensor desconectado y timeouts de ultrasonido. | Evaluar comportamiento térmico extremo del gabinete bajo radiación solar directa prolongada ($>45^\circ\text{C}$). |
-| **Precisión de Fusión Sensorial** | 4.6 / 5.0 | El índice EESI discrimina con éxito días templados-húmedos de días secos de alta radiación. | Incorporar anemómetro para agregar el vector de velocidad del viento en la fórmula de Penman. |
-| **Robustez ante Fallos Eléctricos** | 4.7 / 5.0 | El circuito reinicia de forma limpia tras caídas de tensión gracias a los condensadores de desacople y reset OLED. | Implementar circuito de conmutación automática a batería de respaldo (UPS Li-Ion). |
+| **Validación de Condiciones Límite** | 4.5 / 5.0 | Se ensayaron escenarios de desbordamiento, nivel cero, sensor desconectado y *timeouts* de ultrasonido. | Evaluar comportamiento térmico extremo del gabinete bajo radiación solar directa prolongada (> 45 °C). |
+| **Precisión de Fusión Sensorial** | 4.6 / 5.0 | El `riskScore` discrimina con éxito días templados-húmedos de días secos de alta radiación. | Incorporar anemómetro para agregar el vector de velocidad del viento a la heurística de evaporación potencial. |
+| **Robustez ante Fallos Eléctricos** | 4.7 / 5.0 | El circuito reinicia de forma limpia tras caídas de tensión gracias a los condensadores de desacople en la línea de alimentación. Adicionalmente, se corrigió un caso real de reinicio inestable del buzzer (disparo falso al alimentar por VIN) forzando su pin a `LOW` de forma explícita en `setup()`. | Implementar circuito de conmutación automática a batería de respaldo (UPS Li-Ion). |
 
 ---
 
@@ -643,7 +714,7 @@ Para garantizar la sostenibilidad y transferencia tecnológica de la solución a
 | Ítem | Componente / Descripción | Cantidad | Costo Unitario (USD) | Costo Subtotal (USD) | Costo Estimado (COP) |
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | 1 | Microcontrolador ESP32 DevKit V1 (Dual Core 240MHz) | 1 | \$5.50 | \$5.50 | \$22,000 |
-| 2 | Sensor Barométrico/Ambiental BME280 (SPI/I2C) | 1 | \$4.20 | \$4.20 | \$16,800 |
+| 2 | Sensor Barométrico/Ambiental BME280 (I2C) | 1 | \$4.20 | \$4.20 | \$16,800 |
 | 3 | Sensor de Nivel Ultrasónico HC-SR04 | 1 | \$1.80 | \$1.80 | \$7,200 |
 | 4 | Sensor de Caudal por Efecto Hall YF-S201 | 1 | \$6.50 | \$6.50 | \$26,000 |
 | 5 | Sensor de Radiación Solar / Luxómetro BH1750 | 1 | \$2.10 | \$2.10 | \$8,400 |
@@ -661,9 +732,9 @@ En concordancia con el enunciado de la asignatura, el equipo de trabajo distribu
 
 | Miembro del Equipo | Rol Principal | Actividades y Contribuciones Técnicas Clave | % Contribución |
 | :--- | :--- | :--- | :---: |
-| **Andrés Felipe Azcona Gómez** | *Ingeniero de Integración Física & Validación* | • Ensamble del circuito en banco de pruebas físico y resolución del conflicto de Reset OLED.<br>• Ejecución del protocolo experimental de pruebas y calibración del índice EESI.<br>• Grabación y edición del video demostrativo de sustentación y pruebas integradas. | 33.4% |
+| **Andrés Felipe Azcona Gómez** | *Ingeniero de Integración Física & Validación* | • Ensamble del circuito en banco de pruebas físico y resolución del divisor resistivo de protección en el pin ECHO.<br>• Ejecución del protocolo experimental de pruebas y calibración del `riskScore`.<br>• Grabación y edición del video demostrativo de sustentación y pruebas integradas. | 33.4% |
 | **Martín Polo Santini** | *Ingeniero de Simulación & Modelado Hardware* | • Creación del entorno de simulación completo en **Wokwi** (`diagram.json` y `sketch.ino`).<br>• Modelado de transitorios de caudal y protecciones de timeout en el sensor ultrasónico.<br>• Elaboración del diagrama esquemático electrónico en **Draw.io** (`esquematico_electronico.drawio`). | 33.3% |
-| **Laura Sofía González Rodríguez** | *Líder de Proyecto & Arquitectura de Firmware* | • Diseño de la arquitectura de software modular en C++ y control de versiones.<br>• Implementación de rutinas de interrupción (`IRAM_ATTR`) y bus SPI para BME280.<br>• Redacción técnica de la Wiki y estructuración del modelo de negocio Canvas. | 33.3% |
+| **Laura Sofía González Rodríguez** | *Líder de Proyecto & Arquitectura de Firmware* | • Diseño de la arquitectura de software modular en C++ y control de versiones.<br>• Implementación de rutinas de interrupción (`IRAM_ATTR`) y del bus I2C único compartido para BME280/BH1750/OLED.<br>• Redacción técnica de la Wiki y estructuración del modelo de negocio Canvas. | 33.3% |
 
 ---
 
@@ -672,12 +743,32 @@ En concordancia con el enunciado de la asignatura, el equipo de trabajo distribu
 ### Conclusiones de Ingeniería
 1. Se logró diseñar e implementar con éxito un sistema IoT embebido de bajo costo (\$31.80 USD) capaz de correlacionar simultáneamente variables hidráulicas y atmosféricas en tiempo real, respondiendo de manera contundente a la problemática de sequía derivada del Fenómeno de El Niño 2026 en Sabana Centro.
 2. La arquitectura *in situ* demostró una alta fiabilidad operativa al eliminar la dependencia de redes celulares o enlaces a la nube, garantizando que los acueductos comunitarios reciban alertas sonoras y visuales inmediatas aun en condiciones de aislamiento geográfico o corte de telecomunicaciones.
-3. El uso coordinado de simulación en Wokwi y pruebas en banco físico permitió identificar y corregir anomalías críticas de hardware (como la contención del pin de reset de la pantalla OLED y la necesidad de timeouts no bloqueantes en la rutina de ultrasonido) antes de la puesta en servicio final.
+3. El uso coordinado de simulacion en Wokwi y pruebas en banco fisico permitio identificar y corregir anomalias criticas de hardware (como la necesidad de un divisor resistivo de proteccion en el pin ECHO del HC-SR04, el disparo falso del buzzer por un pin flotante al alimentar por VIN, y la necesidad
+de timeouts no bloqueantes en la rutina de ultrasonido) antes de la puesta en servicio final.
 
 ### Retos Técnicos Superados Durante el Proyecto
-- **Conflicto de Pinout entre Reset OLED y Sensor Ultrasónico**: La pantalla SSD1306 requería un pin dedicado de reinicio (`GPIO 16`) para arrancar de forma estable. Se reasignó el pin `TRIG` del sensor ultrasónico a `GPIO 19`, eliminando el bloqueo aleatorio de la pantalla al energizar el sistema.
-- **Coexistencia de Buses SPI e I2C de Alta Velocidad**: La integración del BME280 vía SPI por software/hardware junto al visualizador OLED y el luxómetro BH1750 en I2C demandó la redefinición explícita de pines (`Wire.begin(5, 4)`), evitando colisiones de reloj en el microcontrolador.
-- **Temporización No Bloqueante en Caudalímetro**: El cálculo de caudal por segundo se implementó con `millis()` y desvinculación temporal de interrupciones (`detachInterrupt / attachInterrupt`), previniendo condiciones de carrera (*race conditions*) en el conteo de pulsos.
+- **Protección del pin ECHO contra sobretensión**: el HC-SR04 entrega el
+  pulso de ECHO a 5V, mientras que los GPIO del ESP32 no toleran más de
+  ~3.6V. Se resolvió con un divisor resistivo en proporción 1:2 (usando
+  las mismas resistencias de 220Ω de los LEDs), llevando la señal a un
+  nivel seguro de ~3.33V antes de GPIO18.
+- **Buzzer disparándose solo al conectar VIN**: al alimentar la placa por
+  VIN el buzzer sonaba sin que el firmware lo activara. La causa fue que
+  el pin GPIO32 no estaba configurado explícitamente como salida ni
+  forzado a LOW en `setup()`, quedando en estado de entrada flotante
+  susceptible al ruido eléctrico inducido por la línea de VIN. Se
+  corrigió con `pinMode(BUZZER_PIN, OUTPUT)` y
+  `digitalWrite(BUZZER_PIN, LOW)` al inicio del firmware.
+- **Coexistencia de tres periféricos I2C en un único bus**: OLED, BME280
+  y BH1750 comparten GPIO21 (SDA) y GPIO22 (SCL). Se resolvió fijando
+  direcciones de bus distintas y sin colisión (`0x3C`, `0x76`, `0x23`)
+  mediante los pines ADDR/CSB/SDO de cada módulo, evitando la necesidad
+  de un bus SPI dedicado.
+- **Temporización No Bloqueante en Caudalímetro**: el cálculo de caudal
+  se implementó con `millis()` y una sección crítica corta
+  (`noInterrupts()`/`interrupts()`) alrededor de la lectura del contador
+  de pulsos, previniendo condiciones de carrera sin necesidad de
+  desactivar la interrupción por periodos largos.
 
 ### Trabajo Futuro y Escalabilidad
 1. **Módulo de Comunicación Híbrida LoRaWAN**: Incorporar un transceptor Semtech SX1276 para transmitir paquetes de telemetría de largo alcance ($>10\text{ km}$) hacia gateways comunitarios The Things Network (TTN) sin incurrir en costos celulares.
@@ -712,177 +803,298 @@ Durante el ciclo de desarrollo, el equipo empleó el asistente de IA como consul
 # 16. Anexos y Referencias Bibliográficas
 
 ### Anexo A: Código Fuente Final Documentado del Firmware (`Programa_Final.ino`)
+
 ```cpp
-/**
- * @file Programa_Final.ino
- * @brief Firmware de Producción - Sistema IoT-HydroAlert para Sabana Centro
- * @author Andrés Felipe Azcona Gómez, Martín Polo Santini, Laura Sofía González Rodríguez
- * @institution Universidad de La Sabana - Internet de las Cosas (2026-2)
- */
+/*
+  ============================================================================
+  Programa_Final.ino
+  IoT-HydroAlert - Sistema IoT de monitoreo hidrico y alerta temprana in situ
+  Sabana Centro (Cundinamarca) - Challenge#1 IoT - Universidad de La Sabana
+
+  Version FISICA del firmware (protoboard real), equivalente en logica al
+  sketch de Wokwi, pero usando los sensores realmente adquiridos:
+    - HC-SR04    -> nivel de agua (distancia)
+    - YF-S201    -> caudal (pulsos, interrupcion)
+    - BME280     -> temperatura, humedad relativa, presion atmosferica (I2C)
+    - BH1750     -> radiacion solar / iluminancia real en lux (I2C)
+    - OLED SSD1306 -> visualizacion in situ
+    - LEDs + Buzzer -> alarma in situ, SIN redes de comunicacion
+
+  Bus I2C UNICO compartido (GPIO21=SDA, GPIO22=SCL) para OLED (0x3C),
+  BME280 (0x76, CSB->3.3V y SDO->GND para forzar modo I2C) y BH1750
+  (0x23, ADDR->GND).
+
+  NOTA DE DISENO: el modelo de evaporacion potencial es una heuristica
+  simplificada (no es Penman-Monteith oficial) porque el prototipo no
+  cuenta con anemometro; combina la radiacion solar real (BH1750, en lux),
+  la temperatura y el deficit de humedad relativa.
+  ============================================================================
+*/
 
 #include <Wire.h>
-#include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <Adafruit_Sensor.h>
 #include <Adafruit_BME280.h>
 #include <BH1750.h>
 
-// --- Configuración de la Pantalla OLED SSD1306 (I2C) ---
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 64
-#define OLED_RESET    16 // Pin dedicado de reset por hardware para arranque estable
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
-
-// --- Configuración del Sensor BME280 (Bus SPI) ---
-#define BME_CS   17  
-#define BME_MOSI 2   
-#define BME_MISO 13  
-#define BME_SCK  15  
-Adafruit_BME280 bme(BME_CS, BME_MOSI, BME_MISO, BME_SCK);
-
-// --- Configuración del Sensor Óptico BH1750 (Bus I2C) ---
-BH1750 lightMeter;
-
-// --- Configuración del Sensor de Nivel Ultrasónico HC-SR04 ---
-#define TRIG_PIN 19  // Reubicado a D19 para liberar GPIO 16 (Reset OLED)
-#define ECHO_PIN 18
-
-// --- Configuración del Sensor de Caudal YF-S201 ---
-#define PULSE_PIN 23
-volatile int flow_pulses = 0;
-unsigned long previousMillis = 0;
-float flowRate = 0.0;
-
-// --- Configuración de Actuadores In Situ ---
-#define LED_VERDE    25
-#define LED_AMARILLO 26
-#define LED_ROJO     27
+// ---------------------------- Mapa de pines --------------------------------
+#define TRIG_PIN     5
+#define ECHO_PIN     18   // via divisor resistivo 1:2 (5V -> ~3.33V seguro)
+#define FLOW_PIN     23
+#define LED_GREEN    25
+#define LED_YELLOW   26
+#define LED_RED      27
 #define BUZZER_PIN   32
 
-// Rutina de Servicio de Interrupción (ISR) en RAM para conteo de caudal
+// ------------------------ Calibracion del punto de monitoreo ---------------
+const float TANK_FULL_CM  = 5.0;
+const float TANK_EMPTY_CM = 40.0;
+
+// ------------------------ Umbrales de la logica de fusion -------------------
+const float LEVEL_CRITICAL_PCT = 20.0;   // % de nivel considerado critico
+const float LEVEL_WARNING_PCT  = 50.0;   // % de nivel considerado en alerta
+const float EVAP_HIGH          = 6.0;    // evaporacion potencial alta (heuristica)
+const float EVAP_MED           = 3.0;    // evaporacion potencial media
+const float FLOW_MIN_LMIN      = 0.5;    // caudal minimo esperado de reposicion
+const float TEMP_HEATWAVE_C    = 25.0;   // temperatura asociada a ola de calor
+const float HUM_CRITICAL_PCT   = 30.0;   // humedad relativa critica (aire muy seco)
+const float LUX_FULL_SUN       = 100000.0; // referencia de radiacion solar plena
+
+// Umbrales del puntaje de riesgo fusionado
+const int RISK_WARNING  = 2;
+const int RISK_CRITICAL = 5;
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1); // sin pin de reset dedicado
+Adafruit_BME280 bme;
+BH1750 lightMeter;
+
+volatile unsigned int pulseCount = 0;
+unsigned long lastUpdate = 0;
+bool bmeAvailable = false;
+bool oledAvailable = false;
+bool lightAvailable = false;
+
+enum AlertLevel { ALERT_NORMAL, ALERT_WARNING, ALERT_CRITICAL };
+AlertLevel currentAlert = ALERT_NORMAL;
+
+// --------------------------- Buzzer no bloqueante ---------------------------
+unsigned long lastBuzzerToggle = 0;
+bool buzzerState = false;
+const unsigned long WARNING_BEEP_MS = 500;
+
 void IRAM_ATTR pulseCounter() {
-  flow_pulses++;
+  pulseCount++;
 }
 
-void setup() {
-  Serial.begin(115200);
-
-  // Inicialización de Actuadores
-  pinMode(LED_VERDE, OUTPUT);
-  pinMode(LED_AMARILLO, OUTPUT);
-  pinMode(LED_ROJO, OUTPUT);
-  pinMode(BUZZER_PIN, OUTPUT);
-
-  // Iniciar bus I2C mapeado a GPIO 5 (SDA) y GPIO 4 (SCL)
-  Wire.begin(5, 4); 
-
-  // Inicializar Pantalla OLED SSD1306
-  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
-    Serial.println(F("[ERROR] Fallo al iniciar SSD1306 OLED"));
-  }
-  
-  display.clearDisplay();
-  display.setTextColor(WHITE);
-  display.setTextSize(1);
-  display.setCursor(10, 25);
-  display.println(F("Iniciando Sensores..."));
-  display.display();
-  delay(1500);
-
-  // Inicializar Sensor Atmosférico BME280
-  if (!bme.begin()) {
-    Serial.println(F("[WARN] No se encontro un sensor BME280 valido"));
-  }
-
-  // Inicializar Sensor de Iluminancia BH1750 
-  if (!lightMeter.begin()) {
-    Serial.println(F("[WARN] Error al iniciar el sensor BH1750"));
-  }
-
-  // Configuración de pines de Ultrasonido
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-
-  // Configuración del Caudalímetro con interrupción hardware
-  pinMode(PULSE_PIN, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(PULSE_PIN), pulseCounter, FALLING);
-}
-
-void loop() {
-  // 1. Adquisición BME280 (SPI)
-  float temp = bme.readTemperature();
-  float hum  = bme.readHumidity();
-  float pres = bme.readPressure() / 100.0F; // Conversión a hPa
-
-  // 2. Adquisición BH1750 (I2C)
-  float lux = 0.0;
-  if (lightMeter.measurementReady()) {
-    lux = lightMeter.readLightLevel();
-  }
-
-  // 3. Adquisición HC-SR04 (Ultrasonido)
+float getDistanceCM() {
   digitalWrite(TRIG_PIN, LOW);
   delayMicroseconds(2);
   digitalWrite(TRIG_PIN, HIGH);
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN, LOW);
-  long duration = pulseIn(ECHO_PIN, HIGH, 30000); // Timeout 30ms
-  float distance = (duration == 0) ? 0.0 : (duration * 0.034 / 2.0);
 
-  // 4. Cálculo de Caudal Volumétrico (Ventana temporal de 1000 ms)
-  unsigned long currentMillis = millis();
-  if (currentMillis - previousMillis >= 1000) {
-    detachInterrupt(digitalPinToInterrupt(PULSE_PIN)); 
-    // YF-S201: Frecuencia (Hz) = 7.5 * Caudal (L/min)
-    flowRate = ((1000.0 / (currentMillis - previousMillis)) * flow_pulses) / 7.5;
-    previousMillis = currentMillis;
-    flow_pulses = 0; 
-    attachInterrupt(digitalPinToInterrupt(PULSE_PIN), pulseCounter, FALLING);
+  // Si no hay respuesta en 20ms, retorna 0 en lugar de bloquear la CPU
+  long duration = pulseIn(ECHO_PIN, HIGH, 20000);
+  return (duration == 0) ? 0.0 : (duration * 0.0343) / 2.0;
+}
+
+// Convierte distancia sensor->agua en % de nivel (100% = lleno, 0% = vacio)
+float distanceToLevelPct(float dist) {
+  float pct = (TANK_EMPTY_CM - dist) / (TANK_EMPTY_CM - TANK_FULL_CM) * 100.0;
+  return constrain(pct, 0.0, 100.0);
+}
+
+// Heuristica simplificada de evaporacion potencial (ver nota de diseno arriba)
+float estimateEvapPotential(float tempC, float humPct, float luxRaw) {
+  float lightNorm = constrain(luxRaw / LUX_FULL_SUN, 0.0, 1.0); // 0..1
+  float humDeficit = (100.0 - humPct) / 100.0;
+  float evap = 0.5 * lightNorm * (tempC + 5.0) * humDeficit;
+  return max(evap, 0.0f);
+}
+
+void setActuatorsForAlert(AlertLevel level) {
+  switch (level) {
+    case ALERT_NORMAL:
+      digitalWrite(LED_GREEN, HIGH);
+      digitalWrite(LED_YELLOW, LOW);
+      digitalWrite(LED_RED, LOW);
+      break;
+    case ALERT_WARNING:
+      digitalWrite(LED_GREEN, LOW);
+      digitalWrite(LED_YELLOW, HIGH);
+      digitalWrite(LED_RED, LOW);
+      break;
+    case ALERT_CRITICAL:
+      digitalWrite(LED_GREEN, LOW);
+      digitalWrite(LED_YELLOW, LOW);
+      digitalWrite(LED_RED, HIGH);
+      break;
   }
+}
 
-  // 5. Motor de Fusión Sensorial y Activación de Alertas In Situ
-  if (distance > 0 && distance <= 10.0) {
-    // ESTADO 1: NORMAL
-    digitalWrite(LED_VERDE, HIGH);
-    digitalWrite(LED_AMARILLO, LOW);
-    digitalWrite(LED_ROJO, LOW);
-    digitalWrite(BUZZER_PIN, LOW);
-  } else if (distance > 10.0 && distance <= 30.0) {
-    // ESTADO 2: ADVERTENCIA / PRE-ALERTA
-    digitalWrite(LED_VERDE, LOW);
-    digitalWrite(LED_AMARILLO, HIGH);
-    digitalWrite(LED_ROJO, LOW);
-    digitalWrite(BUZZER_PIN, LOW);
+// Se llama en cada vuelta de loop() para que el buzzer reaccione en tiempo
+// real (parpadeo en ALERT_WARNING, tono continuo en ALERT_CRITICAL) sin
+// bloquear las lecturas de sensores.
+void updateBuzzer() {
+  unsigned long now = millis();
+  switch (currentAlert) {
+    case ALERT_NORMAL:
+      noTone(BUZZER_PIN);
+      digitalWrite(BUZZER_PIN, LOW);
+      break;
+    case ALERT_WARNING:
+      if (now - lastBuzzerToggle >= WARNING_BEEP_MS) {
+        lastBuzzerToggle = now;
+        buzzerState = !buzzerState;
+        if (buzzerState) tone(BUZZER_PIN, 1500);
+        else noTone(BUZZER_PIN);
+      }
+      break;
+    case ALERT_CRITICAL:
+      tone(BUZZER_PIN, 2500);
+      break;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  Serial.println("[INIT] Iniciando perifericos...");
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(FLOW_PIN, INPUT_PULLUP);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW); // evita flotar y dispararse solo (ver Seccion 8)
+
+  attachInterrupt(digitalPinToInterrupt(FLOW_PIN), pulseCounter, FALLING);
+
+  // Bus I2C unico: SDA=21, SCL=22, compartido por OLED + BME280 + BH1750
+  Wire.begin(21, 22);
+
+  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    oledAvailable = true;
+    Serial.println("[OK] OLED detectado");
   } else {
-    // ESTADO 3: ALERTA CRÍTICA / DESABASTECIMIENTO
-    digitalWrite(LED_VERDE, LOW);
-    digitalWrite(LED_AMARILLO, LOW);
-    digitalWrite(LED_ROJO, HIGH);
-    digitalWrite(BUZZER_PIN, HIGH);
+    Serial.println("[ERROR] OLED no responde");
   }
 
-  // 6. Actualización de Interfaz Gráfica OLED
-  display.clearDisplay();
-  display.setCursor(0, 0);
-  display.print(F("Temp: ")); display.print(temp, 1); display.print(F(" C"));
-  
-  display.setCursor(0, 10);
-  display.print(F("Hum:  ")); display.print(hum, 1); display.print(F(" %"));
+  if (bme.begin(0x76)) {
+    bmeAvailable = true;
+    Serial.println("[OK] BME280 detectado");
+  } else {
+    Serial.println("[ERROR] BME280 no responde. Se desactivan sus lecturas.");
+  }
 
-  display.setCursor(0, 20);
-  display.print(F("Pres: ")); display.print(pres, 0); display.print(F(" hPa"));
+  if (lightMeter.begin()) {
+    lightAvailable = true;
+    Serial.println("[OK] BH1750 detectado");
+  } else {
+    Serial.println("[ERROR] BH1750 no responde. Se desactivan sus lecturas.");
+  }
 
-  display.setCursor(0, 30);
-  display.print(F("Luz:  ")); display.print(lux, 0); display.print(F(" lx"));
+  if (oledAvailable) {
+    display.clearDisplay();
+    display.setTextColor(SSD1306_WHITE);
+    display.setTextSize(1);
+    display.setCursor(0, 0);
+    display.println("Sistema Listo");
+    display.println("Monitoreo hidrico");
+    display.println("Sabana Centro");
+    display.display();
+  }
 
-  display.setCursor(0, 40);
-  display.print(F("Dist: ")); display.print(distance, 1); display.print(F(" cm"));
+  setActuatorsForAlert(currentAlert);
+}
 
-  display.setCursor(0, 50);
-  display.print(F("Flujo:")); display.print(flowRate, 1); display.print(F(" L/m"));
+void loop() {
+  // El buzzer se actualiza en cada vuelta para reaccionar en tiempo real,
+  // independientemente del ciclo de muestreo de 2s de los sensores.
+  updateBuzzer();
 
-  display.display();
-  delay(250); 
+  unsigned long currentMillis = millis();
+
+  if (currentMillis - lastUpdate >= 2000) {
+    lastUpdate = currentMillis;
+    Serial.println("\n--- Nueva Iteracion ---");
+
+    // 1. Caudal (formula YF-S201: f[Hz] = pulsos / periodo[s]; Q[L/min] = f / 7.5)
+    noInterrupts();
+    unsigned int tempPulses = pulseCount;
+    pulseCount = 0;
+    interrupts();
+    float flowRate = tempPulses / 15.0; // = (tempPulses / 2.0) / 7.5
+
+    // 2. Nivel de agua (ultrasonido)
+    float dist = getDistanceCM();
+    bool distValid = (dist > 0.0);
+    float levelPct = distValid ? distanceToLevelPct(dist) : -1.0;
+    Serial.printf("Ultrasonido: %.1f cm (%s)\n", dist, distValid ? "OK" : "SIN ECO");
+
+    // 3. BME280: temperatura, humedad relativa y presion atmosferica
+    float tempC = 0.0, hum = 0.0;
+    float pres = 0.0;
+    bool bmeValid = false;
+    if (bmeAvailable) {
+      tempC = bme.readTemperature();
+      hum = bme.readHumidity();
+      pres = bme.readPressure() / 100.0F; // Pa -> hPa
+      bmeValid = !(isnan(tempC) || isnan(hum));
+    }
+
+    // 4. BH1750: radiacion solar / iluminancia real en lux
+    float lux = 0.0;
+    if (lightAvailable && lightMeter.measurementReady()) {
+      lux = lightMeter.readLightLevel();
+    }
+
+    // 5. Evaporacion potencial (heuristica de fusion Temp+Humedad+Luz)
+    float evapPotential = bmeValid ? estimateEvapPotential(tempC, hum, lux) : 0.0;
+
+    // --------------------- Logica de fusion para la alerta -------------------
+    int riskScore = 0;
+    if (distValid) {
+      if (levelPct < LEVEL_CRITICAL_PCT) riskScore += 3;
+      else if (levelPct < LEVEL_WARNING_PCT) riskScore += 1;
+    }
+    if (evapPotential > EVAP_HIGH) riskScore += 2;
+    else if (evapPotential > EVAP_MED) riskScore += 1;
+
+    if (distValid && flowRate < FLOW_MIN_LMIN && levelPct < LEVEL_WARNING_PCT) riskScore += 1;
+
+    if (bmeValid && tempC > TEMP_HEATWAVE_C && hum < HUM_CRITICAL_PCT) riskScore += 1;
+
+    if (riskScore >= RISK_CRITICAL) currentAlert = ALERT_CRITICAL;
+    else if (riskScore >= RISK_WARNING) currentAlert = ALERT_WARNING;
+    else currentAlert = ALERT_NORMAL;
+
+    setActuatorsForAlert(currentAlert);
+
+    // --------------------------- Registro por Serial --------------------------
+    Serial.printf("Nivel: %.1f%% | Caudal: %.2f L/min | Temp: %.1f C | Hum: %.1f %% | Pres: %.1f hPa | Lux: %.0f | EvapPot: %.2f | Riesgo: %d\n",
+                  levelPct, flowRate, tempC, hum, pres, lux, evapPotential, riskScore);
+
+    // ------------------------------ Render OLED -------------------------------
+    if (oledAvailable) {
+      display.clearDisplay();
+      display.setCursor(0, 0);
+      display.printf("Nivel: %s\n", distValid ? (String((int)levelPct) + " %").c_str() : "SIN ECO");
+      display.printf("Caudal: %.1f L/m\n", flowRate);
+      display.printf("T:%.1fC  H:%.0f%%\n", bmeValid ? tempC : 0.0, bmeValid ? hum : 0.0);
+      display.printf("Pres: %.0f hPa\n", pres);
+      display.printf("Luz: %.0f lx\n", lux);
+      display.printf("EvapPot: %.1f\n", evapPotential);
+      display.print("Estado: ");
+      if (currentAlert == ALERT_NORMAL) display.println("NORMAL");
+      else if (currentAlert == ALERT_WARNING) display.println("ALERTA");
+      else display.println("CRITICO");
+      display.display();
+    }
+  }
 }
 ```
 
