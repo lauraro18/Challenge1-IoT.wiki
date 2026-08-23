@@ -793,7 +793,7 @@ Durante el ciclo de desarrollo, el equipo empleó el asistente de IA como consul
 - **Consulta de Modelado Físico-Matemático**:
   > *"Estructura una fórmula matemática simplificada de balance de demanda evaporativa (EESI) para la Sabana de Bogotá a 2600 msnm que combine temperatura, humedad relativa, presión barométrica y radiación solar en lux, expresada en LaTeX."*
 - **Consultas de revisión del Markdown**:
-  > *"Revisa la Wiki que estuvimos haciendo para este proyecto de IoT, asegúrate de que los formatos y gráficas estén bien basados en todo lo que se ha hecho."*
+  > *"Revisa la Wiki que estuvimos haciendo para este proyecto de IoT, asegúrate de que los formatos y gráficas estén bien basados en todo lo que se ha hecho. conforme a los códigos y el schema.json cargado."*
 
 ### 3. Metodología de Validación y Aplicación a la Solución
 - **Verificación en Hojas de Datos (Datasheets)**: Todas las asignaciones de pines sugeridas fueron confrontadas directamente con el *ESP32 Technical Reference Manual* y el *Pinout Diagram* de Espressif Systems para verificar que los pines seleccionados no interfirieran con los pines de strapping (`GPIO 0, 2, 12, 15`) durante el arranque.
