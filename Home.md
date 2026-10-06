@@ -28,6 +28,7 @@
 14. [Conclusiones, Retos Técnicos y Trabajo Futuro](#14-conclusiones-retos-técnicos-y-trabajo-futuro)
 15. [Declaración del Uso de Inteligencia Artificial](#15-declaración-del-uso-de-inteligencia-artificial)
 16. [Anexos y Referencias](#16-anexos-y-referencias)
+17. [Matriz Final de Cumplimiento del Challenge #2](#17-matriz-final-de-cumplimiento-del-challenge-2)
 
 ---
 
@@ -772,7 +773,7 @@ No existe `/api/events`.
 
 ### CRITICAL
 
-- LED rojo intermitente.
+- LED rojo encendido de forma continua.
 - Buzzer intermitente.
 - El buzzer puede silenciarse mediante `muted`.
 
@@ -1040,7 +1041,7 @@ La respuesta del sistema es:
 |---|---|
 | NORMAL | LED verde |
 | WARNING | LED rojo intermitente |
-| CRITICAL | LED rojo + buzzer intermitentes |
+| CRITICAL | LED rojo encendido + buzzer intermitente |
 | TEST | Activación temporal de todos los actuadores |
 
 El buzzer puede silenciarse sin cambiar el estado lógico del sistema.
@@ -1562,7 +1563,7 @@ En particular, la documentación final fue revisada frente al firmware implement
 
 ## 16.1 Código Fuente
 
-El código fuente principal de la implementación final corresponde al firmware ejecutado en el ESP32. Este archivo integra la adquisición de sensores, procesamiento concurrente, fusión sensorial, gestión de alertas, histórico, eventos, configuración persistente y servidor HTTP.
+El código fuente principal corresponde al firmware utilizado para la implementación final. La credencial WiFi se omite en la versión pública del código por razones de seguridad. Este archivo integra la adquisición de sensores, procesamiento concurrente, fusión sensorial, gestión de alertas, histórico, eventos, configuración persistente y servidor HTTP.
 
 ### `Programa_Final.ino`
 
@@ -2035,13 +2036,13 @@ void loop() {
 
 ## 16.4 Referencias Técnicas
 
-- Espressif Systems — documentación oficial de ESP32 y Arduino-ESP32.
-- Bosch Sensortec — documentación del BME280.
-- ROHM — documentación del BH1750.
-- Adafruit — documentación de SSD1306 y bibliotecas utilizadas.
-- Documentación técnica del HC-SR04.
-- Documentación técnica del YF-S201.
-- Documentación de FreeRTOS utilizada por ESP32.
+- [Espressif Systems — Arduino ESP32 Documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/)
+- [Bosch Sensortec — BME280 Datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf)
+- [ROHM — BH1750](https://www.rohm.com/)
+- [Solomon Systech — SSD1306](https://www.solomon-systech.com/zh-hant/product/ssd1306)
+- [HC-SR04 — Technical Documentation](URL_DE_LA_FUENTE_UTILIZADA)
+- [YF-S201 — Technical Documentation](https://components101.com/sites/default/files/component_datasheet/YF-S201-Datasheet.pdf)
+- [FreeRTOS — Official Documentation](https://docs.freertos.org/)
 
 
 # 17. Matriz Final de Cumplimiento del Challenge #2
@@ -2061,7 +2062,7 @@ void loop() {
 | Registro de eventos | Implementado | Buffer de hasta 20 eventos |
 | Configuración persistente | Implementado | `Preferences` |
 | Detección de fallo de nivel | Implementado | Ausencia de eco durante 6 evaluaciones |
-| WLAN institucional/external | No implementado | Se utilizó Access Point propio del ESP32 |
+| WLAN institucional o externa | No implementado | Se utilizó Access Point propio del ESP32 |
 | MQTT | No utilizado | No forma parte de la implementación final |
 | Wokwi | No utilizado | Se trabajó con prototipo físico |
 | Calibración metrológica formal | No realizada | Trabajo futuro |
