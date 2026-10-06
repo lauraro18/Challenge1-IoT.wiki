@@ -2037,13 +2037,14 @@ void loop() {
 ## 16.4 Referencias Técnicas
 
 - [Espressif Systems — Arduino ESP32 Documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/)
+- [Espressif Systems — Wi-Fi API / SoftAP](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html)
 - [Bosch Sensortec — BME280 Datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf)
-- [ROHM — BH1750](https://www.rohm.com/)
+- [Adafruit — BME280 Arduino Guide](https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout/arduino-test)
+- [ROHM — BH1750FVI](https://www.rohm.com/)
 - [Solomon Systech — SSD1306](https://www.solomon-systech.com/zh-hant/product/ssd1306)
-- [HC-SR04 — Technical Documentation](URL_DE_LA_FUENTE_UTILIZADA)
+- [Adafruit — HC-SR04 Documentation](https://learn.adafruit.com/ultrasonic-sonar-distance-sensors/downloads)
 - [YF-S201 — Technical Documentation](https://components101.com/sites/default/files/component_datasheet/YF-S201-Datasheet.pdf)
 - [FreeRTOS — Official Documentation](https://docs.freertos.org/)
-
 
 # 17. Matriz Final de Cumplimiento del Challenge #2
 
