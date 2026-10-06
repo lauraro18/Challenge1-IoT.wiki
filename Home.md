@@ -36,9 +36,21 @@
 
 ## 1.1 Descripción
 
-**IoT-HydroAlert** es un prototipo IoT basado en ESP32 para el monitoreo local de un sistema hídrico. El dispositivo adquiere variables de nivel, caudal y condiciones ambientales, procesa la información localmente y determina un nivel de riesgo mediante un mecanismo de fusión sensorial.
+El proyecto **IoT-HydroAlert** presenta el diseño, la implementación y la validación funcional de un prototipo embebido de bajo costo para el monitoreo hídrico y la generación de alertas tempranas *in situ* y en un tablero local, ante eventos de estrés y desabastecimiento de agua en **Sabana Centro (Cundinamarca, Colombia)**. Frente a la crisis hídrica asociada al Fenómeno de El Niño 2026 y a la reducción de los niveles en reservorios y cuencas, el trabajo implementa un nodo basado en el microcontrolador de doble núcleo **ESP32**. El nodo integra un sensor de nivel por ultrasonido (**HC-SR04**), un sensor de caudal de efecto Hall (**YF-S201**), un sensor de temperatura, humedad y presión (**BME280**) y un sensor de iluminancia (**BH1750**).
 
-El sistema genera alertas mediante LEDs y buzzer, presenta información en una pantalla OLED y ofrece un dashboard web embebido accesible mediante la red WiFi creada por el propio ESP32.
+La medición se ejecuta en una tarea de FreeRTOS dedicada (sensingTask, en el núcleo 0), con una interrupción por hardware para contar los pulsos del caudalímetro, mientras el ciclo principal (núcleo 1) atiende el servidor web, los actuadores y la pantalla. Con las lecturas se calcula un índice heurístico de demanda evaporativa y un puntaje de riesgo (riskScore) que fusiona nivel, evaporación, caudal y estrés térmico para clasificar el estado como NORMAL, WARNING o CRITICAL, con histéresis y una confirmación temporal de unos 3 s para evitar falsas alarmas. La notificación *in situ* se realiza con una pantalla OLED SSD1306, LEDs verde y rojo y un buzzer, y funciona sin conexión a internet.
+
+Además, el ESP32 crea su propia red WiFi (HydroAlert-WIFI) y aloja un tablero web con el estado actual, un histórico de aproximadamente 15 minutos (180 muestras cada 5 s), los últimos 20 eventos, la configuración de umbrales (guardada en memoria persistente), el silencio del buzzer y una prueba de actuadores. El sistema también detecta cuando el sensor de nivel deja de responder. La validación fue funcional e integradora sobre el prototipo físico; la calibración contra instrumentos de referencia, la medición de consumo y de latencia, la autenticación del tablero y la conexión a una WLAN institucional quedan como trabajo futuro. El costo estimado de materiales del prototipo es de $134.470 COP.
+
+---
+
+### Abstract (English)
+The **IoT-HydroAlert** project presents the design, implementation and functional validation of a low-cost embedded prototype for water monitoring and early warning, both *in situ* and on a local dashboard, during water stress and shortage events in the **Sabana Centro region (Cundinamarca, Colombia)**. In response to the water crisis linked to the 2026 El Niño phenomenon and the drop in reservoir and watershed levels, this work implements a node built around the dual-core **ESP32** microcontroller. The node integrates an ultrasonic water level sensor (**HC-SR04**), a Hall-effect flow sensor (**YF-S201**), a temperature, humidity and pressure sensor (**BME280**) and an illuminance sensor (**BH1750**).
+
+Measurement runs in a dedicated FreeRTOS task (sensingTask, on core 0), with a hardware interrupt counting the flow sensor pulses, while the main loop (core 1) handles the web server, the actuators and the display. From the readings, the node computes a heuristic evaporative demand index and a risk score (riskScore) that fuses water level, evaporation, flow and heat stress to classify the state as NORMAL, WARNING or CRITICAL, using hysteresis and a time confirmation of about 3 s to avoid false alarms. *In-situ* notification is provided by an SSD1306 OLED display, green and red LEDs and a buzzer, and it works without an internet connection.
+
+In addition, the ESP32 creates its own WiFi network (HydroAlert-WIFI) and hosts a web dashboard showing the current status, a history of approximately 15 minutes (180 samples every 5 s), the last 20 events, threshold configuration stored in persistent memory, a buzzer mute option and an actuator test. The system also detects when the level sensor stops responding. The validation was functional and integrative on the physical prototype; calibration against reference instruments, energy and latency measurements, dashboard authentication and connection to an institutional WLAN are left as future work. The estimated bill of materials of the prototype is COP $134,470.
+
 
 ## 1.2 Funcionalidades Principales
 
@@ -1455,6 +1467,21 @@ La evolución principal respecto a la versión anterior consiste en pasar de un 
 - eventos;
 - configuración persistente;
 - supervisión web.
+
+## 13.6 Retroalimentación del Challenge #1 y cómo la abordamos
+
+En el Challenge #1 nos dijeron que el diseño no estaba pensado para el contexto real y que parecía más un proyecto de clase que una solución de ingeniería. En este reto intentamos acercarnos más a un producto que se pueda instalar. Esto es lo que hicimos y lo que todavía nos falta.
+
+| Retroalimentación recibida | Qué hicimos en el Challenge #2 | Dónde se ve |
+|---|---|---|
+| El diseño parecía un proyecto de clase y no una solución pensada para un sitio real. | Armamos un prototipo físico completo en un solo nodo, que ya no depende del simulador: mide, decide, avisa en el sitio y publica un tablero propio, sin necesidad de internet. | Sección 7 |
+| La medición y la interfaz corrían juntas. | Separamos la adquisición en una tarea de FreeRTOS (sensingTask) y dejamos el servidor web, la pantalla y las alarmas en el ciclo principal. El caudal se cuenta con una interrupción. | Secciones 6 y 13 |
+| Faltaba una forma de supervisar el sistema de manera remota dentro de la zona. | Agregamos un dashboard web embebido con estado actual, histórico, eventos, configuración, silencio del buzzer y prueba de la alarma. | Secciones 7.4 y 9.5 |
+| No se contemplaban las fallas del sensor. | El sistema detecta cuando el sensor de nivel deja de responder y registra el evento. | Sección 9.6 |
+| Se debía ser claro con lo que realmente se probó. | Dejamos escritas las limitaciones: no hicimos calibración formal, ni medición de consumo o latencia, ni usuario y contraseña en el tablero. | Secciones 8.5, 10 y 17 |
+
+Lo que todavía no logramos y dejamos como trabajo futuro: elegir y diseñar para un punto crítico concreto, una carcasa con protección contra agua y polvo, conectar el nodo a la WLAN de la Alcaldía y proteger el tablero con usuario y contraseña.
+```
 
 ---
 
