@@ -745,6 +745,7 @@ En el repositorio de la wiki están estos archivos. Las claves del código se ca
  
 <details>
 <summary>Ver código del firmware</summary>
+
 ```cpp
 #include <Wire.h>
 #include <SPI.h>
@@ -1270,12 +1271,14 @@ void loop() {
   driveOutputs();
 }
 ```
- 
+
 </details>
+
 **Anexo B. Tablero local del nodo** (`dashboard.h`): la página web del tablero con login, que se guarda dentro del ESP32.
  
 <details>
 <summary>Ver código del tablero</summary>
+
 ```cpp
 #pragma once
 // Dashboard embebido (sin dependencias externas: el AP no tiene internet)
@@ -1412,14 +1415,16 @@ $('bm').onclick=async()=>{await api('/api/mute?on='+(S.muted?0:1),1);status();hi
 loadCfg();status();hist();setInterval(status,1000);setInterval(hist,5000);
 </script></body></html>)rawliteral";
 ```
- 
+
 </details>
+
 **Anexo C. Audios de la alarma** (`audios.h`): archivo con los audios de la alarma y del aviso de silencio, convertidos a PCM de 8 bits a 22.050 Hz. Es un archivo de datos de unos 3,9 MB, por eso no se copia aquí y está en el repositorio.
  
 **Anexo D. Programa de recolección de datos** (`ESP32_Recoleccion_Ubidots.ino`): programa aparte que sube promedios de los sensores directo a Ubidots, sin Gateway, y guarda muestras en memoria si se cae internet.
  
 <details>
 <summary>Ver código del programa de recolección</summary>
+
 ```cpp
 // HydroAlert - Recoleccion de datos directo a Ubidots (sin Raspberry / Gateway)
 // Mismo hardware y pines que Programa_Final.ino. Se conecta a la WiFi "APD" y sube
@@ -1637,8 +1642,9 @@ void loop() {
   digitalWrite(LED_RED, !mqttOk && (now / 500) % 2);   // rojo parpadea: sin Ubidots (datos quedan en cola)
 }
 ```
- 
+
 </details>
+
 **Anexo E. Código y configuración del Gateway** (Raspberry Pi): \_\_\_\_
  
 **Anexo F. Esquemático y fotos del montaje:** \_\_\_\_
