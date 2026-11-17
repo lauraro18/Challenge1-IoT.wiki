@@ -262,10 +262,172 @@ El Gateway se conecta por MQTT al broker de Ubidots [11] (`industrial.api.ubidot
 Las variables son nivel (`nivel_agua`), caudal, temperatura, humedad, presión, radiación, tasa de descenso, horas a nivel crítico, estado (0 NORMAL, 1 ADVERTENCIA, 2 CRÍTICO), estado del nodo (online u offline) y la recomendación de la IA. El tablero muestra el valor actual, gráficas del histórico y las alertas, y un evento de Ubidots manda la notificación cuando el estado pasa a ADVERTENCIA o CRÍTICO. El tablero solo se comparte con usuarios autorizados de solo lectura.
  
 ## 4.4 Módulo de Inteligencia Artificial
- 
-La fusión por reglas dice en qué estado está el tanque, pero no responde preguntas como cuántas horas de agua quedan o qué conviene hacer. Por eso el Gateway incluye un módulo de IA que usa el histórico guardado para dar una predicción y una recomendación en lenguaje claro.
- 
- 
+
+La fusión por reglas dice en qué estado está el tanque, pero no responde preguntas como cuánta agua habrá mañana, cuántas horas faltan para quedarse sin agua o si la captación está fallando. Por eso el Gateway incluye un módulo de IA que, con las mismas variables que ya recibe del nodo, entrega tres predicciones:
+
+| Pregunta | Qué entrega el modelo | Variable en Ubidots |
+|---|---|---|
+| ¿Cómo estará el tanque dentro de 24 horas? | Nivel esperado en % (regresión) | `pred_nivel_24h` |
+| ¿Cuántas horas faltan para el nivel crítico? | Horas, con un tope de 72 (regresión) | `tiempo_critico` |
+| ¿La captación está fallando? | Probabilidad de falla; si pasa de 0,5 se marca anomalía (clasificación) | `anomalia` |
+
+### 4.4.1 Datos para entrenar
+
+Un modelo de este tipo necesita meses de historia y nuestro prototipo lleva pocos días funcionando. Además, no tenemos un río cerca para instalar el nodo. También revisamos los datos abiertos del IDEAM en datos.gov.co (conjunto *Nivel Instantáneo del Río* [22]): las estaciones de nivel más cercanas a Cajicá (Universidad de La Sabana en Chía, Zipaquirá y Suesca) dejaron de reportar en julio de 2026. Por eso armamos la base de entrenamiento en dos partes.
+
+**1. Datos reales de Cajicá (4,918° N, 74,028° O, 2.560 m):**
+
+- **Clima horario** del 24/09/2025 al 15/11/2026: temperatura, humedad relativa, presión, radiación solar, lluvia y evapotranspiración de referencia (ET0 FAO). Viene del reanálisis ERA5 de Copernicus/ECMWF, consultado con la API de Open-Meteo [19]. Son 10.032 horas.
+- **Caudal diario del río** en el punto de captación, del sistema global de alertas de inundación GloFAS de Copernicus [20]. Son 418 días, entre 0,86 y 16,1 m³/s, con un promedio de 3,0 m³/s.
+- **Medidas del prototipo:** el ultrasónico queda a 102 cm del fondo con el tanque vacío, y el nivel es normal mientras el sensor mida 90 cm o menos.
+
+**2. Ampliación con un modelo físico del tanque.** Con esos datos reales calculamos el nivel cada 10 minutos con un balance de masa:
+
+$$ V_{t+\Delta t} = V_t + \big(Q_{entrada} - Q_{consumo}\big)\,\Delta t + \big(P - ET_0\big)\,A\,\Delta t $$
+
+donde:
+
+- $V$ es el volumen del tanque (1 m³) y $A$ su área.
+- $P$ es la lluvia real y $ET_0$ la evaporación real.
+- $Q_{entrada}$ es lo que entra por la captación. Toma su capacidad (7 L/min) mientras el río trae al menos 2 m³/s, y menos cuando baja: $Q_{entrada} = 7\cdot\min(1,\ Q_{río}/2)^{1{,}5}$.
+- $Q_{consumo}$ es el consumo comunitario. Tiene picos en la mañana (6 a 9 h) y en la tarde (18 a 21 h), y sube 3 % por cada grado sobre 16 °C.
+
+También incluimos **fallas de captación**: taponamientos parciales que dejan pasar entre 0 y 60 % del caudal durante 1 a 8 horas, unas dos veces por semana. Son los eventos que el detector de anomalías aprende a reconocer. A cada lectura le agregamos el ruido de los sensores (±0,3 cm en el HC-SR04, ±0,15 °C en el BME280). El caudalímetro no registra flujos menores a 1 L/min, igual que el YF-S201 real.
+
+El resultado son **60.000 registros cada 10 minutos** (del 25/09/2025 al 15/11/2026), con las mismas columnas que el Gateway guarda en SQLite. La tasa de descenso, el índice de riesgo y el nivel de alerta se calcularon con el mismo `fusion.py` del Gateway. El tanque estuvo 85 % del tiempo en estado normal, 3 % en advertencia y 12 % en crítico, y 5,8 % de los registros tienen falla de captación.
+
+![Clima real de Cajicá](https://raw.githubusercontent.com/wiki/lauraro18/Challenge1-IoT/images/ia/fig1_clima_real.png)
+
+*Figura 1. Clima real de Cajicá usado para entrenar. La temperatura tiene su mínimo hacia las 6 h y su máximo hacia las 13 h, y la humedad hace lo contrario. La lluvia tiene dos temporadas: abril-mayo y octubre-noviembre.*
+
+### 4.4.2 Variables de entrada
+
+Solo usamos variables que el Gateway tiene en tiempo real. Así el modelo funciona igual en el entrenamiento y en la Raspberry:
+
+| Variable | Origen |
+|---|---|
+| Nivel de agua (%) | HC-SR04 del nodo |
+| Caudal de entrada (L/min) | YF-S201 del nodo |
+| Temperatura, humedad, presión | BME280 del nodo |
+| Radiación (W/m²) | BH1750 del nodo |
+| Tasa de descenso (%/h) | Calculada por el Gateway (sección 4.2) |
+| Hora del día | Reloj del Gateway (hora de Colombia) |
+| Fenómeno de El Niño (0/1) | Configuración del Gateway (activo en 2026) |
+
+Dejamos por fuera dos cosas a propósito:
+
+- **El caudal del río y la lluvia:** el prototipo no los mide, aunque estén en la base.
+- **El mes:** con solo 14 meses de datos, cada mes aparece una o dos veces, y el modelo terminaba aprendiendo "lo que pasó ese mes" en lugar de patrones generales. Al quitarlo, el error en meses no vistos bajó.
+
+### 4.4.3 Modelo elegido y por qué
+
+Usamos **Gradient Boosting con histogramas** (`HistGradientBoostingRegressor` y `HistGradientBoostingClassifier` de scikit-learn [21]): un conjunto de árboles de decisión pequeños, donde cada árbol corrige el error de los anteriores. Lo escogimos por cuatro razones:
+
+1. **Funciona bien con datos de tabla** como los nuestros, donde importan combinaciones como "caudal bajo a la hora en que normalmente entra agua".
+2. **Entrena en segundos** en un computador común sin tarjeta gráfica, y predice en milisegundos en la Raspberry Pi 5.
+3. **Se puede explicar:** se puede medir qué variable pesa más en cada predicción (Figura 5).
+4. Una red recurrente (LSTM) necesitaría mucha más historia y capacidad de cómputo, y sería más difícil de defender con 60.000 registros.
+
+Tomamos tres decisiones de diseño a partir de las pruebas:
+
+- **Predecir el cambio y no el nivel.** El modelo estima cuánto va a subir o bajar el tanque en 24 h y se lo sumamos al nivel actual. Además, aplicamos solo la mitad del cambio predicho:
+
+$$ \hat n_{t+24h} = n_t + 0{,}5\cdot \widehat{\Delta n}_{24h} $$
+
+Este factor hace la predicción más conservadora cuando el clima no se parece al del entrenamiento, que fue justo lo que pasó con El Niño.
+- **Pérdida de error absoluto y árboles conservadores:** profundidad máxima 4, al menos 200 registros por hoja y regularización L2. Con árboles más grandes el modelo memorizaba el entrenamiento y empeoraba en meses nuevos.
+- **Clases balanceadas en el detector de fallas.** Solo el 5,8 % de los registros son fallas. Sin balancear, el modelo aprendería a decir siempre "no hay falla".
+
+### 4.4.4 Cómo lo evaluamos
+
+Separamos los datos **por fecha**, no al azar:
+
+- **Entrenamiento:** del 25/09/2025 al 14/09/2026 (51.072 registros).
+- **Prueba:** del 15/09/2026 al 15/11/2026 (8.928 registros), periodo que el modelo nunca vio.
+
+Si se separa al azar, horas vecinas casi idénticas quedan en los dos grupos y el modelo parece mejor de lo que es. Para saber si el modelo aporta algo, lo comparamos con reglas simples que cualquiera podría usar:
+
+| Predicción | Modelo IA | Comparación 1 | Comparación 2 |
+|---|---|---|---|
+| Nivel a 24 h (error absoluto medio, puntos de %) | **12,4** | 13,4 (suponer que no cambia) | 27,7 (extrapolar la tasa de descenso) |
+| Horas hasta nivel crítico (error absoluto medio) | **7,5 h** | 14,9 h (regla anterior: (nivel − 30) / tasa) | 35,6 h (valor fijo) |
+| Falla de captación | **F1 = 0,79** (recall 0,93, precisión 0,68) | — | — |
+
+![Errores del modelo frente a las reglas simples](https://raw.githubusercontent.com/wiki/lauraro18/Challenge1-IoT/images/ia/fig3_errores.png)
+
+*Figura 2. Error de las predicciones en el periodo de prueba. Más bajo es mejor.*
+
+El nivel a 24 h es lo más difícil, porque depende de cuánta gente use agua mañana y de si la captación se tapa. Por eso "suponer que no cambia" es una comparación exigente. Para comprobar que la mejora no era suerte de una sola fecha de corte, repetimos el entrenamiento con cuatro fechas distintas. El modelo fue mejor en las cuatro:
+
+| Entrena hasta | Modelo IA | Suponer que no cambia |
+|---|---|---|
+| 15/03/2026 | 10,4 | 11,0 |
+| 15/05/2026 | 12,1 | 12,8 |
+| 15/07/2026 | 15,4 | 15,7 |
+| 15/09/2026 | 12,4 | 13,4 |
+
+![Predicción frente al nivel real](https://raw.githubusercontent.com/wiki/lauraro18/Challenge1-IoT/images/ia/fig2_prediccion_vs_real.png)
+
+*Figura 3. Semana del periodo de prueba. La línea punteada es lo que el modelo predijo 24 horas antes para cada momento; las franjas rojas son fallas de captación.*
+
+En la detección de fallas, el modelo encontró 93 % de las fallas del periodo de prueba (recall). A cambio, de cada 10 alertas unas 3 son falsas (precisión 0,68). Preferimos ese balance: para un acueducto comunitario es peor no enterarse de una captación tapada que revisar una que estaba bien.
+
+![Matriz de confusión del detector de fallas](https://raw.githubusercontent.com/wiki/lauraro18/Challenge1-IoT/images/ia/fig4_confusion_fallas.png)
+
+*Figura 4. Matriz de confusión del detector de fallas de captación en el periodo de prueba.*
+
+Para entender en qué se fija cada modelo, desordenamos una variable a la vez y medimos cuánto empeora (importancia por permutación):
+
+- **El nivel a 24 h** depende sobre todo del nivel actual, del caudal de entrada y de la humedad. La humedad funciona como señal de lluvia: con el aire húmedo hay menos consumo y más agua.
+- **El detector de fallas** se fija en el caudal de entrada, el nivel y la tasa de descenso. Tiene sentido físico: una captación tapada deja entrar menos agua y el tanque empieza a bajar.
+
+![Importancia de las variables](https://raw.githubusercontent.com/wiki/lauraro18/Challenge1-IoT/images/ia/fig5_importancia.png)
+
+*Figura 5. Importancia de cada variable en los modelos de nivel y de fallas.*
+
+### 4.4.5 Cómo lo integramos en el Gateway
+
+Entrenamos en un computador y a la Raspberry solo le llevamos los **pesos**. Exportamos los árboles de los tres modelos a un archivo JSON (`modelos/hydroalert_modelo.json`, 718 KB) que guarda, para cada nodo de cada árbol, la variable, el umbral, los hijos y el valor de la hoja. En la Raspberry, `modelo_ia.py` recorre esos árboles con Python puro. Así:
+
+- **La Raspberry no entrena ni necesita scikit-learn.** Un modelo guardado con `joblib` solo abre con la misma versión de la librería con la que se entrenó, y eso es una fuente común de fallas.
+- **Comprobamos que el predictor exportado da exactamente el mismo resultado que scikit-learn**, en 300 registros de prueba (diferencia 0).
+
+```mermaid
+flowchart LR
+    A[ESP32<br/>nivel, caudal, clima] -->|MQTT| B[Mosquitto]
+    B --> C[main.py<br/>guarda en SQLite]
+    C --> D[fusion.py<br/>tasa de descenso, riesgo]
+    D --> E[ia_module.py]
+    F[(modelos/<br/>hydroalert_modelo.json)] --> E
+    E --> G[pred_nivel_24h<br/>tiempo_critico<br/>anomalia]
+    G --> H[SQLite y tablero local]
+    G -->|MQTT| I[Ubidots]
+```
+
+Con cada lectura del nodo, `ia_module.py` hace lo siguiente:
+
+1. Arma las variables de entrada. La hora se toma en horario de Colombia, porque la Raspberry puede estar en UTC.
+2. Ejecuta los tres modelos y guarda sus resultados en SQLite junto con la lectura.
+3. Los publica en Ubidots (`pred_nivel_24h`, `tiempo_critico`, `anomalia`).
+
+La recomendación al operador usa las horas a nivel crítico que predice el modelo. Si el archivo de pesos falta o algo falla, el Gateway sigue funcionando con las reglas anteriores: el módulo de IA nunca detiene la operación ni controla la alarma física.
+
+En el **tablero del Gateway**, la gráfica de cada nodo muestra:
+
+- el nivel real;
+- la predicción de la IA, dibujada 24 horas adelante (se ve hacia dónde va el tanque y, después, si acertó);
+- las anomalías detectadas;
+- un resumen del modelo y sus métricas.
+
+En **Ubidots**, el widget *Tendencia de Nivel vs Predicción* muestra `nivel_agua` y `pred_nivel_24h` en la misma gráfica.
+
+### 4.4.6 Limitaciones
+
+- **El nivel del tanque viene del modelo físico, no de mediciones.** El clima y el caudal del río son reales, pero el nivel y las fallas salen del modelo del tanque. Cuando el prototipo acumule semanas de mediciones propias, el siguiente paso es volver a entrenar con ellas y comparar.
+- **La mejora en el nivel a 24 h es modesta**, de 7 % frente a suponer que no cambia, porque el consumo de mañana es difícil de prever. Donde el modelo aporta más es en las horas a nivel crítico (la mitad del error de la regla anterior) y en la detección de fallas.
+- **Hay fallas que el detector no ve.** Si la captación se tapa parcialmente con el tanque lleno, el flotador ya está limitando la entrada y el caudal se ve normal.
+- **El Niño casi no influye en el modelo**, porque en los datos reales de Cajicá de estos meses el río no bajó tanto como esperábamos.
+
 ## 4.5 Fusión de Señales
  
 En el nodo la fusión es de **nivel y caudal**: se evalúa cada señal por separado y el estado final es el peor de las dos (si el caudalímetro está activado). Esto lo hace útil para detectar dos problemas distintos: un tanque que baja, y un llenado que se cortó aunque el tanque todavía tenga agua.
@@ -564,9 +726,9 @@ El diseño, el montaje, el cableado y las pruebas los hicimos nosotros. La IA no
 \_\_\_\_
  
 ## 9.4 IA Dentro del Producto
- 
-El módulo de IA del Gateway usa \_\_\_\_ (modelo o API) y no controla la alarma. \_\_\_\_
- 
+
+El módulo de IA del Gateway usa tres modelos de **Gradient Boosting** (scikit-learn), entrenados con 60.000 registros construidos a partir de datos reales de clima y caudal de Cajicá y de un modelo físico del tanque (sección 4.4). La Raspberry solo carga los pesos exportados y los evalúa con Python puro. Predice el nivel a 24 horas, las horas que faltan para el nivel crítico y si hay una falla en la captación. Los resultados se guardan en SQLite y se ven en el tablero local y en Ubidots. **La IA no controla la alarma física:** la alarma la decide el nodo con sus umbrales, y la IA solo informa y recomienda. Si el modelo falla, el Gateway vuelve a las reglas de la sección 4.2.
+
 ---
  
 # 10. Video, Anexos y Referencias
@@ -1520,4 +1682,12 @@ void loop() {
 [17] Components101, "YF-S201 water flow sensor datasheet." [En línea]. Disponible: https://components101.com/sensors/yf-s201-water-flow-sensor
  
 [18] Adafruit, "Ultrasonic sonar distance sensors (HC-SR04)." [En línea]. Disponible: https://learn.adafruit.com/ultrasonic-sonar-distance-sensors
+
+[19] H. Hersbach et al., "The ERA5 global reanalysis," *Quarterly Journal of the Royal Meteorological Society*, vol. 146, no. 730, pp. 1999-2049, 2020. Datos consultados con Open-Meteo Historical Weather API. [En línea]. Disponible: https://open-meteo.com/en/docs/historical-weather-api
+ 
+[20] Copernicus Emergency Management Service, "GloFAS: Global Flood Awareness System." Datos consultados con Open-Meteo Flood API. [En línea]. Disponible: https://open-meteo.com/en/docs/flood-api
+ 
+[21] F. Pedregosa et al., "Scikit-learn: Machine Learning in Python," *Journal of Machine Learning Research*, vol. 12, pp. 2825-2830, 2011.
+ 
+[22] IDEAM, "Nivel Instantáneo del Río," Datos Abiertos Colombia. [En línea]. Disponible: https://www.datos.gov.co/d/bdmn-sqnh
  
