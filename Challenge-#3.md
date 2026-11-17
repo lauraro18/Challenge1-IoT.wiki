@@ -235,15 +235,7 @@ Lo nuevo de este reto es que el nodo ya no depende solo de su Access Point: se c
  
 Tiene cuatro piezas. **Mosquitto** recibe los mensajes del nodo. Un **suscriptor en Python** los valida y los guarda en **SQLite** [10], donde quedan las lecturas, los eventos, los promedios y las respuestas de la IA. Un **procesador** calcula los promedios y la tendencia. Y un **publicador** reenvía todo a Ubidots. Los programas corren como servicios para que arranquen solos. El Gateway también tiene un tablero propio, donde se ven los nodos y desde el cual se cambian los umbrales de nivel y de caudal y el intervalo de publicación de cada nodo. Esos cambios le llegan al nodo por el tópico de configuración.
  
-Cada minuto se calculan promedios de 1, 5 y 15 minutos para suavizar el ruido. Para la **tasa de descenso** tomamos los últimos 30 minutos de nivel y ajustamos una recta por mínimos cuadrados; su pendiente, con el signo cambiado, es el porcentaje que baja el tanque por hora:
- 
-$$ \text{tasa} = -\,\frac{\sum (t_i-\bar t)(n_i-\bar n)}{\sum (t_i-\bar t)^2}\ \ [\%/\text{h}] $$
- 
-Usamos una recta y no solo dos puntos porque el ruido del ultrasónico puede dar una pendiente falsa con dos lecturas. Con esa tasa estimamos cuánto falta para llegar al nivel crítico (5,8 cm, o sea 30 %):
- 
-$$ t_{crítico} = \frac{n_{actual} - 30\,\%}{\text{tasa}}\ \ [\text{h}] $$
- 
-Es una aproximación porque supone un consumo constante.
+El Gateway calcula la tasa de descenso comparando el nivel actual con el de hace aproximadamente una hora. Con esa tasa estima cuántas horas faltan para llegar al nivel crítico, suponiendo que el consumo se mantiene igual. También calcula un índice de riesgo de 0 a 10 que combina el nivel, el caudal, la evaporación, las olas de calor y la tasa de descenso. Si el nodo deja de enviar datos por 60 segundos, el Gateway lo registra como fallo, y si Ubidots no responde, guarda los datos y los reenvía después.
  
 ## 4.3 Ubidots
  
@@ -260,6 +252,8 @@ El Gateway se conecta por MQTT al broker de Ubidots [11] (`industrial.api.ubidot
 ```
  
 Las variables son nivel (`nivel_agua`), caudal, temperatura, humedad, presión, radiación, tasa de descenso, horas a nivel crítico, estado (0 NORMAL, 1 ADVERTENCIA, 2 CRÍTICO), estado del nodo (online u offline) y la recomendación de la IA. El tablero muestra el valor actual, gráficas del histórico y las alertas, y un evento de Ubidots manda la notificación cuando el estado pasa a ADVERTENCIA o CRÍTICO. El tablero solo se comparte con usuarios autorizados de solo lectura.
+
+El Gateway publica en tres dispositivos de Ubidots: sabana-hidro-01 (nivel, caudal y tasa de descenso), sabana-meteo-01 (temperatura, humedad, presión, radiación y evaporación) y sabana-intel-01 (índice de riesgo, predicción a 24 horas, anomalía y recomendación). Desde Ubidots también se puede silenciar la alarma, y la orden llega al nodo por MQTT.
  
 ## 4.4 Módulo de Inteligencia Artificial
 
@@ -605,7 +599,9 @@ El ESP32 va por USB a 5 V. El BME280, el BH1750 y la OLED usan los 3,3 V del reg
  
 # 5. Pruebas y Resultados 
 
-Video adjunto
+Video adjunto en teams
+
+Para validar el prototipo hicimos una demostración del sistema completo, que está grabada en el video y adjunta en Teams. En ella conectamos el nodo a la Raspberry Pi, comprobamos que los sensores funcionaban y explicamos cómo se ven los datos en Ubidots. No tomamos mediciones exactas de precisión, por lo que la validación fue cualitativa y no cuantitativa.
  
 ---
  
@@ -684,6 +680,8 @@ Entre los tres hicimos el video de validación y la sustentación.
 Mantuvimos los sensores, la ISR, FreeRTOS, la histéresis, la confirmación de 3 s y la configuración guardada en la memoria. Cambiamos algunos pines (el HC-SR04 pasó a los GPIO 21 y 19 y el LED verde al 32), la maqueta del tanque (7 cm vacío y 3 cm lleno) y simplificamos el estado del nodo a nivel y caudal, porque el cruce con el clima lo hacen ahora el Gateway y la IA.
  
 ## 8.2 Conclusiones
+
+Logramos un sistema que mide el nivel de agua y el clima, avisa en el sitio con luces y alarma sonora, y envía los datos a un Gateway y a Ubidots para que las autoridades los vean a distancia. La alarma del nodo funciona aunque se caiga el WiFi o internet. El módulo de IA solo recomienda y no controla la alarma. Quedó pendiente calibrar los sensores en un tanque real y probar varios nodos en un mismo Gateway.
  
 ## 8.3 Retos que Tuvimos
  
@@ -704,18 +702,21 @@ Lo primero sería **cifrar** la comunicación con TLS en MQTT y HTTPS en el tabl
  
 ## 9.1 IA Consultada para Desarrollar el Proyecto
  
-| # | IA | Integrante | Para qué la usamos | Enlace de la conversación |
-|---|---|---|---|---|
-| 1 | ChatGPT (OpenAI) | Martín | | |
-| 2 | Claude (Anthropic) | Laura | Entender y documentar el firmware y redactar el borrador de esta wiki | |
-| 3 | | | | |
+| # | IA | Integrante | Para qué la usamos | 
+|---|---|---|---|
+| 1 | ChatGPT (OpenAI) | Martín | |Apoyo con el Gateway y el módulo de IA |
+| 2 | Claude (Anthropic) | Laura | Entender y documentar el firmware y redactar el borrador de esta wiki | 
+| 3 | | | | 
  
  
 ## 9.2 Qué Hizo la IA y Qué Hicimos Nosotros
  
 El diseño, el montaje, el cableado y las pruebas los hicimos nosotros. La wiki tuvo un borrador hecho con ayuda de IA que luego revisamos y completamos con los datos reales de las pruebas.
  
- 
+## 9.3 Cómo Validamos lo que Dijo la IA
+
+Revisamos lo que sugirió la IA contra el código real del nodo y del Gateway, y corregimos el texto cuando no coincidía. Probamos el prototipo en laboratorio y comparamos las cifras del modelo de IA con los resultados guardados del entrenamiento.
+
 ## 9.4 IA Dentro del Producto
 
 El módulo de IA del Gateway usa tres modelos de **Gradient Boosting** (scikit-learn), entrenados con 60.000 registros construidos a partir de datos reales de clima y caudal de Cajicá y de un modelo físico del tanque (sección 4.4). La Raspberry solo carga los pesos exportados y los evalúa con Python puro. Predice el nivel a 24 horas, las horas que faltan para el nivel crítico y si hay una falla en la captación. Los resultados se guardan en SQLite y se ven en el tablero local y en Ubidots. **La IA no controla la alarma física:** la alarma la decide el nodo con sus umbrales, y la IA solo informa y recomienda. Si el modelo falla, el Gateway vuelve a las reglas de la sección 4.2.
