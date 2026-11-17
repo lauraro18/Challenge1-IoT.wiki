@@ -603,13 +603,9 @@ El ESP32 va por USB a 5 V. El BME280, el BH1750 y la OLED usan los 3,3 V del reg
  
 ---
  
-# 5. Pruebas, Resultados y Análisis
- 
-## 5.1 Pruebas Realizadas
- 
-## 5.2 Análisis de Resultados
- 
-Para comparar, en el Challenge #2 el tablero solo lo veía quien se conectaba al Access Point del nodo, el histórico eran 180 muestras en RAM (unos 15 minutos) y no había autenticación.
+# 5. Pruebas y Resultados 
+
+Video adjunto
  
 ---
  
@@ -714,15 +710,11 @@ Lo primero sería **cifrar** la comunicación con TLS en MQTT y HTTPS en el tabl
 | 2 | Claude (Anthropic) | Laura | Entender y documentar el firmware y redactar el borrador de esta wiki | |
 | 3 | | | | |
  
-Si no se puede compartir el enlace, estos son los prompts principales: \_\_\_\_.
  
 ## 9.2 Qué Hizo la IA y Qué Hicimos Nosotros
  
-El diseño, el montaje, el cableado y las pruebas los hicimos nosotros. La IA nos ayudó en \_\_\_\_. La wiki tuvo un borrador hecho con ayuda de IA que luego revisamos y completamos con los datos reales de las pruebas, y estimamos que el porcentaje de la wiki redactado con ayuda de IA es \_\_\_\_ %.
+El diseño, el montaje, el cableado y las pruebas los hicimos nosotros. La wiki tuvo un borrador hecho con ayuda de IA que luego revisamos y completamos con los datos reales de las pruebas.
  
-## 9.3 Cómo Validamos lo que Dijo la IA
- 
-\_\_\_\_
  
 ## 9.4 IA Dentro del Producto
 
