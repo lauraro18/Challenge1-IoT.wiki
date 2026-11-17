@@ -636,16 +636,15 @@ El nodo del Challenge #2 costó **$134.470 COP** (ESP32, HC-SR04, YF-S201, BME28
  
 | Componente | Cantidad | Costo unitario (COP) | Costo total (COP) |
 |---|---:|---:|---:|
-| Raspberry Pi 5 (Gateway) | 1 | | |
-| Fuente de la Raspberry Pi | 1 | | |
-| Tarjeta microSD | 1 | | |
-| Amplificador PAM8403 | 1 | | |
-| Parlante | 1 | | |
-| Otros (cables, caja) | 1 | | |
-| **Subtotal nuevo** | | | |
-| **Total del prototipo** | | | |
+| Raspberry Pi 5 (Gateway) | 1 | 0 | 0 |
+| Fuente de la Raspberry Pi | 1 | 0 | 0  |
+| Tarjeta microSD | 1 | 0 | 0  |
+| Amplificador PAM8403 | 1 | 8000 | 8000 |
+| Otros (cables, caja) | 1 | 100000 | 108000 |
+| **Subtotal nuevo** | | | 108000 |
+| **Total del prototipo** | | | 108000 |
  
-A esto se suman los costos mensuales: el plan de Ubidots (\_\_\_\_), la IA (\_\_\_\_) y el internet y la energía en el sitio.
+A esto se suman los costos mensuales: el plan de Ubidots ($0 COP), la IA ($0 COP) y el internet y la energía en el sitio.
  
 ## 6.3 Escalabilidad
  
@@ -1646,10 +1645,539 @@ void loop() {
 </details>
 
 **Anexo E. Código y configuración del Gateway** (Raspberry Pi): \_\_\_\_
+```
+#include <Wire.h>
+#include <SPI.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Preferences.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_BME280.h>
+#include <BH1750.h>
+#include <time.h>
+#include "mqtt_client.h"   // esp-mqtt nativo del core ESP32 3.x: corre en su propia tarea FreeRTOS
+#include "dashboard.h"
+#include "audios.h"                   // ALARMA.mp3 y silencioalarma.mp3 en PCM 8 bit 22050 Hz
+#include "driver/dac_continuous.h"    // DAC por DMA: el audio no bloquea web, sensores ni MQTT
+
+// --- WLAN de las autoridades = red del Gateway (Raspberry Pi 5) ---
+#define NET_SSID "HydroAlert-NET"
+#define NET_PASS "hydroalert2026"
+#define MQTT_URI "mqtt://192.168.4.1:1883"   // Mosquitto en la Pi
+// Identificador unico de ESTE nodo: cambiarlo en cada ESP32 (esp32-02, esp32-03...).
+// Solo "esp32-01" sube a Ubidots; los demas se ven en el tablero de la Pi.
+#define NODE_ID "esp32-01"
+#define T_SENS     "hydroalert/esp32/sensores"
+#define T_CMD      "hydroalert/esp32/comandos"                 // silenciar todos (Ubidots / tablero)
+#define T_CMD_NODO "hydroalert/esp32/comandos/" NODE_ID        // silenciar solo este nodo
+#define T_CFG_NODO "hydroalert/esp32/config/" NODE_ID          // umbrales de este nodo (retenido)
+#define T_EST_NODO "hydroalert/esp32/estado/" NODE_ID          // LWT online/offline (retenido)
+esp_mqtt_client_handle_t mqtt;
+volatile bool mqttOk = false;
+unsigned long pubEveryMs = 5000;           // lo cambia el tablero del Gateway (intervalo_s)
+
+// --- Red WiFi propia de respaldo (Access Point) ---
+// OJO: 192.168.5.x, NO 192.168.4.x (esa es la red de la Pi; si coinciden el ESP32 no llega al broker)
+#define AP_SSID "HydroAlert-WIFI"
+#define AP_PASS "iot12345"        // WPA2 exige minimo 8 caracteres. IP: http://192.168.5.1
+WebServer server(80);
+
+// --- Acceso restringido al tablero local (requisito del reto) ---
+#define WEB_USER "admin"
+#define WEB_PASS "hydroalert"     // cambiar antes de la sustentacion
+bool auth() {
+  if (server.authenticate(WEB_USER, WEB_PASS)) return true;
+  server.requestAuthentication(BASIC_AUTH, "HydroAlert");
+  return false;
+}
+
+// --- Pantalla OLED ---
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET    16
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+
+// --- BME280 (SPI por software) ---
+#define BME_CS   17
+#define BME_MOSI 2
+#define BME_MISO 13
+#define BME_SCK  15
+Adafruit_BME280 bme(BME_CS, BME_MOSI, BME_MISO, BME_SCK);
+
+BH1750 lightMeter;
+
+// --- HC-SR04 ---
+#define TRIG_PIN 21   // baquela: TRIG soldado al GPIO21
+#define ECHO_PIN 19   // baquela: ECHO al GPIO19 (con divisor 1k/2k)
+
+// --- YF-S201 ---
+#define PULSE_PIN 23
+volatile int flow_pulses = 0;
+void IRAM_ATTR pulseCounter() { flow_pulses++; }
+
+// --- Semaforo LED + buzzer (mismos pines que la simulacion/wiki) ---
+#define LED_GREEN  32   // LED verde externo: encendido = NORMAL (paso de GPIO25 a GPIO32: el 25 ahora es audio)
+#define LED_RED    27   // LED rojo externo: parpadea = ADVERTENCIA, fijo = CRITICO
+// Audio (reemplaza al buzzer): DAC canal 0 = GPIO25 -> entrada L del PAM8403
+#define VOLUMEN    1.0  // 0.0 a 1.0
+
+// --- Estado ---
+enum Level { NORMAL, WARNING, CRITICAL };
+const char* LEVEL_TXT[] = {"NORMAL", "ADVERTENCIA", "CRITICO"};
+
+float temp = NAN, hum = NAN, pres = NAN, lux = 0, distance = 0, flowRate = 0;
+Level level = NORMAL, lastLevel = NORMAL;
+
+// --- Umbrales (editables desde el dashboard, se guardan en flash) ---
+// Distancia al agua: mayor distancia = menos nivel. Caudal: menor = peor.
+// Maqueta: tanque vacio = 7 cm al sensor, lleno = 3 cm. Defaults: advertencia <60 %, critico <30 % (wiki).
+#define TANK_EMPTY_CM 7.0
+#define TANK_FULL_CM  3.0
+float levelPct(float d) { return constrain((TANK_EMPTY_CM - d) / (TANK_EMPTY_CM - TANK_FULL_CM) * 100.0, 0, 100); }
+struct Config { float dW = 4.6, dC = 5.8, fW = 2.0, fC = 0.5; bool flowOn = false; } cfg;
+Preferences prefs;
+#define CONFIRM_MS 3000   // el estado nuevo debe sostenerse este tiempo antes de cambiar
+#define HYST_D 1.0        // histeresis distancia (cm)
+#define HYST_F 0.1        // histeresis caudal (L/min)
+bool fault = false;       // ultrasonico sin eco
+const char* why = "";     // que variable causa el nivel actual
+
+bool muted = false;                // silencia solo el audio de alarma (LEDs siguen)
+unsigned long testUntil = 0;        // prueba de alarmas activa hasta este millis
+volatile bool sonarSilencio = false;  // pide al hilo de audio tocar silencioalarma una vez
+
+// Unico punto para silenciar/reactivar (web local, Gateway, Ubidots): al silenciar suena el aviso
+void setMuted(bool m, const char* origen) {
+  if (m && !muted) sonarSilencio = true;
+  muted = m;
+  char e[32]; snprintf(e, sizeof e, "%s %s", m ? "Silencio" : "Reactivada", origen);
+  addEvent(e);
+}
+
+// --- Historial: 180 muestras cada 5 s = 15 min ---
+#define HN 180
+#define HSTEP_MS 5000
+struct Sample { float t, h, d, f; };
+Sample hist[HN];
+int hHead = 0, hCount = 0;
+
+// --- Eventos recientes ---
+#define EN 20
+struct Event { unsigned long sec; char msg[32]; };
+Event events[EN];
+int eHead = 0, eCount = 0;
+
+portMUX_TYPE evMux = portMUX_INITIALIZER_UNLOCKED;   // lo llaman 3 tareas: loop, sensores y MQTT
+void addEvent(const char* m) {
+  portENTER_CRITICAL(&evMux);
+  events[eHead].sec = millis() / 1000;
+  strncpy(events[eHead].msg, m, 31); events[eHead].msg[31] = 0;
+  eHead = (eHead + 1) % EN;
+  if (eCount < EN) eCount++;
+  portEXIT_CRITICAL(&evMux);
+}
+
+String num(float v, int dec = 1) { return isnan(v) ? "null" : String(v, dec); }
+
+// ---------- HTTP ----------
+void sendJson(const String& s) {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", s);
+}
+
+String statusJson() {
+  bool testing = millis() < testUntil;
+  String s = "{\"temp\":" + num(temp) + ",\"hum\":" + num(hum) + ",\"pres\":" + num(pres, 0) +
+             ",\"lux\":" + num(lux, 0) + ",\"dist\":" + num(distance) + ",\"pct\":" + (fault ? String("null") : String(levelPct(distance), 0)) + ",\"flow\":" + num(flowRate) +
+             ",\"level\":" + String((int)level) + ",\"levelTxt\":\"" + LEVEL_TXT[level] + "\"" +
+             ",\"fault\":" + (fault ? "true" : "false") + ",\"why\":\"" + why + "\"" +
+             ",\"muted\":" + (muted ? "true" : "false") + ",\"test\":" + (testing ? "true" : "false") +
+             ",\"up\":" + String(millis() / 1000) + "}";
+  return s;
+}
+
+String historyJson() {
+  String t = "[", h = "[", d = "[", f = "[";
+  for (int i = 0; i < hCount; i++) {
+    Sample& x = hist[(hHead - hCount + i + HN) % HN];
+    String c = i ? "," : "";
+    t += c + num(x.t); h += c + num(x.h); d += c + num(x.d); f += c + num(x.f);
+  }
+  String ev = "[";
+  for (int i = 0; i < eCount; i++) {   // mas reciente primero
+    Event& e = events[(eHead - 1 - i + EN) % EN];
+    ev += String(i ? "," : "") + "{\"u\":" + e.sec + ",\"m\":\"" + e.msg + "\"}";
+  }
+  return "{\"step\":" + String(HSTEP_MS / 1000) + ",\"t\":" + t + "],\"h\":" + h + "],\"d\":" + d + "],\"f\":" + f + "],\"ev\":" + ev + "]}";
+}
+
+String configJson() {
+  return "{\"dw\":" + String(cfg.dW, 1) + ",\"dc\":" + String(cfg.dC, 1) + ",\"fw\":" + String(cfg.fW, 1) +
+         ",\"fc\":" + String(cfg.fC, 1) + ",\"fon\":" + (cfg.flowOn ? "true" : "false") + "}";
+}
+
+void saveConfig() {
+  prefs.putFloat("dW", cfg.dW); prefs.putFloat("dC", cfg.dC);
+  prefs.putFloat("fW", cfg.fW); prefs.putFloat("fC", cfg.fC);
+  prefs.putBool("fOn", cfg.flowOn);
+}
+
+void setupServer() {
+  server.on("/api/config", HTTP_GET, []() { if (auth()) sendJson(configJson()); });
+  server.on("/api/config", HTTP_POST, []() {
+    if (!auth()) return;
+    float dw = server.arg("dw").toFloat(), dc = server.arg("dc").toFloat();
+    float fw = server.arg("fw").toFloat(), fc = server.arg("fc").toFloat();
+    bool ok = dw >= 2 && dc > dw && dc <= 400 && fc >= 0 && fw > fc && fw <= 100;
+    if (!ok) { server.send(400, "application/json", "{\"error\":\"Valores invalidos: advertencia < critico en distancia, y critico < advertencia en caudal\"}"); return; }
+    cfg.dW = dw; cfg.dC = dc; cfg.fW = fw; cfg.fC = fc; cfg.flowOn = server.arg("fon") == "1";
+    saveConfig();
+    addEvent("Umbrales actualizados");
+    sendJson(configJson());
+  });
+  server.on("/", []() { if (auth()) server.send_P(200, "text/html", DASHBOARD_HTML); });
+  server.on("/api/status", []() { if (auth()) sendJson(statusJson()); });
+  server.on("/api/history", []() { if (auth()) sendJson(historyJson()); });
+  server.on("/api/mute", HTTP_POST, []() {
+    if (!auth()) return;
+    setMuted(server.arg("on") == "1", "local");
+    sendJson(statusJson());
+  });
+  server.on("/api/test", HTTP_POST, []() {
+    if (!auth()) return;
+    testUntil = millis() + 4000;
+    addEvent("Prueba de alarmas");
+    sendJson(statusJson());
+  });
+  server.begin();
+}
+
+// ---------- Sensores ----------
+void readSensors() {
+  temp = bme.readTemperature();
+  hum = bme.readHumidity();
+  pres = bme.readPressure() / 100.0F;
+  if (lightMeter.measurementReady()) lux = lightMeter.readLightLevel();
+
+  digitalWrite(TRIG_PIN, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  long dur = pulseIn(ECHO_PIN, HIGH, 25000);   // timeout: sin eco no bloquea el servidor
+  distance = dur ? dur * 0.034 / 2 : 0;
+}
+
+void updateFlow() {
+  static unsigned long prev = 0;
+  unsigned long now = millis();
+  if (now - prev < 1000) return;
+  noInterrupts(); int p = flow_pulses; flow_pulses = 0; interrupts();
+  flowRate = (p * 1000.0 / (now - prev)) / 7.5;   // YF-S201: Hz = 7.5 * L/min
+  prev = now;
+}
+
+// Nivel = el peor entre distancia y caudal. Con histeresis y confirmacion de CONFIRM_MS.
+// Sin eco del ultrasonico: falla de sensor (advertencia, nunca critico por si solo).
+void evaluateLevel() {
+  static int dLvl = 0, fLvl = 0, noEcho = 0, pending = 0;
+  static unsigned long since = 0;
+  static bool lastFault = false;
+
+  noEcho = distance > 0 ? 0 : noEcho + 1;
+  fault = noEcho >= 6;                       // ~3 s seguidos sin eco
+  if (fault != lastFault) { addEvent(fault ? "Sensor nivel sin eco" : "Sensor nivel recuperado"); lastFault = fault; }
+
+  if (fault) dLvl = WARNING;
+  else if (distance > 0) {                   // la histeresis retiene el nivel actual cerca del umbral
+    float hw = dLvl >= 1 ? HYST_D : 0, hc = dLvl >= 2 ? HYST_D : 0;
+    dLvl = distance > cfg.dC - hc ? 2 : distance > cfg.dW - hw ? 1 : 0;
+  }
+
+  if (cfg.flowOn) {
+    float hw = fLvl >= 1 ? HYST_F : 0, hc = fLvl >= 2 ? HYST_F : 0;
+    fLvl = flowRate < cfg.fC + hc ? 2 : flowRate < cfg.fW + hw ? 1 : 0;
+  } else fLvl = 0;
+
+  int raw = max(dLvl, fLvl);
+  if (raw == level) pending = raw;
+  else if (raw != pending) { pending = raw; since = millis(); }
+  else if (millis() - since >= CONFIRM_MS) level = (Level)raw;
+
+  why = level == NORMAL ? "" : fault && dLvl >= fLvl ? "Sensor de nivel sin eco" : dLvl >= fLvl ? "Nivel del tanque" : "Caudal";
+
+  if (level != lastLevel) {
+    char m[32]; snprintf(m, sizeof m, "%s: %s", LEVEL_TXT[level], why);
+    addEvent(level == NORMAL ? LEVEL_TXT[level] : m);
+    if (level != CRITICAL) muted = false;    // el silencio solo dura la emergencia
+    lastLevel = level;
+  }
+}
+
+void driveOutputs() {
+  bool testing = millis() < testUntil;
+  bool blink = (millis() / 400) % 2;
+  if (testing) {
+    digitalWrite(LED_GREEN, blink); digitalWrite(LED_RED, blink);
+    return;
+  }
+  digitalWrite(LED_GREEN, level == NORMAL);
+  digitalWrite(LED_RED, level == CRITICAL ? HIGH : level == WARNING ? blink : LOW);
+}
+
+// ---------- Audio (PAM8403) ----------
+dac_continuous_handle_t dacH;
+#define AUDIO_CHUNK 1024
+
+bool alarmaSonando() { return millis() < testUntil || (level == CRITICAL && !muted); }
+bool siempre() { return true; }
+
+// Copia por bloques desde flash aplicando volumen; dac_continuous_write bloquea solo este hilo
+void tocar(const uint8_t* d, uint32_t len, bool (*seguir)()) {
+  static uint8_t b[AUDIO_CHUNK];
+  for (uint32_t i = 0; i < len && seguir(); i += AUDIO_CHUNK) {
+    uint32_t n = min<uint32_t>(AUDIO_CHUNK, len - i);
+    for (uint32_t k = 0; k < n; k++) b[k] = 128 + (int)((d[i + k] - 128) * VOLUMEN);
+    dac_continuous_write(dacH, b, n, nullptr, -1);
+  }
+}
+
+// Hilo de audio: alarma en bucle mientras haya emergencia sin silenciar; aviso una vez al silenciar.
+// En reposo manda silencio (128) para que el DMA nunca repita audio viejo ni haga "pop".
+void audioTask(void*) {
+  static uint8_t calla[AUDIO_CHUNK];
+  memset(calla, 128, sizeof calla);
+  for (;;) {
+    if (sonarSilencio) { sonarSilencio = false; tocar(AUDIO_SILENCIO, AUDIO_SILENCIO_LEN, siempre); }
+    else if (alarmaSonando()) tocar(AUDIO_ALARMA, AUDIO_ALARMA_LEN, alarmaSonando);
+    else dac_continuous_write(dacH, calla, sizeof calla, nullptr, -1);
+  }
+}
+
+void setupAudio() {
+  dac_continuous_config_t c = {};
+  c.chan_mask = DAC_CHANNEL_MASK_CH0;          // GPIO25
+  c.desc_num = 4;
+  c.buf_size = AUDIO_CHUNK;
+  c.freq_hz = AUDIO_RATE;
+  c.offset = 0;
+  c.clk_src = DAC_DIGI_CLK_SRC_DEFAULT;        // soporta >= ~20 kHz (por eso los audios van a 22050 Hz)
+  c.chan_mode = DAC_CHANNEL_MODE_SIMUL;
+  if (dac_continuous_new_channels(&c, &dacH) != ESP_OK || dac_continuous_enable(dacH) != ESP_OK) {
+    Serial.println("Error iniciando DAC de audio");
+    return;
+  }
+  xTaskCreatePinnedToCore(audioTask, "audio", 4096, nullptr, 2, nullptr, 1);
+}
+
+// Layout 128x64: barra de estado, distancia grande, barra de nivel con marcas de umbral, 2 filas de datos
+void drawOled() {
+  char b[32];
+  bool testing = millis() < testUntil;
+  bool flash = (millis() / 400) % 2;
+  const char* st = testing ? "PRUEBA" : fault ? "SENSOR?" : level == NORMAL ? "NORMAL" : level == WARNING ? "ADVERT." : "CRITICO";
+
+  display.clearDisplay();
+  // barra superior: invertida; en critico parpadea
+  bool inv = !(level == CRITICAL && !testing && flash);
+  display.fillRect(0, 0, 128, 11, inv ? WHITE : BLACK);
+  display.setTextColor(inv ? BLACK : WHITE);
+  display.setCursor(2, 2); display.print(st);
+  snprintf(b, sizeof b, "W%c M%c", WiFi.status() == WL_CONNECTED ? '+' : '-', mqttOk ? '+' : '-');  // WiFi Pi / MQTT
+  display.setCursor(128 - 6 * strlen(b) - 2, 2); display.print(b);
+  display.setTextColor(WHITE);
+
+  // distancia grande
+  display.setTextSize(2);
+  display.setCursor(0, 15);
+  if (fault) display.print("-- "); else display.print(distance, 1);
+  display.setTextSize(1);
+  display.setCursor(display.getCursorX() + 2, 22); display.print("cm");
+  if (!fault) {                                     // porcentaje de nivel arriba a la derecha
+    snprintf(b, sizeof b, "%.0f%%", levelPct(distance));
+    display.setCursor(128 - 6 * strlen(b), 15); display.print(b);
+  }
+
+  // barra de nivel: mas lleno = agua mas cerca; marcas en advertencia y critico
+  int fill = fault ? 0 : (int)(1.26 * levelPct(distance));
+  display.drawRect(0, 33, 128, 7, WHITE);
+  display.fillRect(1, 34, fill, 5, WHITE);
+  int xw = 1 + (int)(1.26 * levelPct(cfg.dW)), xc = 1 + (int)(1.26 * levelPct(cfg.dC));
+  display.drawFastVLine(xw, 31, 11, WHITE);
+  display.drawFastVLine(xc, 31, 11, WHITE);
+
+  // datos ambientales
+  display.setCursor(0, 45);
+  snprintf(b, sizeof b, isnan(temp) ? "--C" : "%.1fC", temp); display.print(b);
+  display.setCursor(48, 45);
+  snprintf(b, sizeof b, isnan(hum) ? "--%%" : "%.0f%%", hum); display.print(b);
+  display.setCursor(84, 45);
+  snprintf(b, sizeof b, isnan(pres) ? "--hPa" : "%.0fhPa", pres); display.print(b);
+  display.setCursor(0, 55);
+  snprintf(b, sizeof b, "Q%.1fL/m Luz%.0f", flowRate, lux); display.print(b);
+  if (muted) { display.setCursor(84, 55); display.print("MUTE"); }
+  display.display();
+}
+
+// ---------- MQTT con el Gateway ----------
+// JSON plano del Gateway: basta con buscar la clave (evita meter ArduinoJson)
+float jnum(const String& s, const char* key, float def) {
+  int i = s.indexOf(String("\"") + key + "\"");
+  if (i < 0) return def;
+  i = s.indexOf(':', i);
+  return i < 0 ? def : s.substring(i + 1).toFloat();
+}
+
+float pctToDist(float p) { return TANK_EMPTY_CM - p / 100.0 * (TANK_EMPTY_CM - TANK_FULL_CM); }
+
+// Config del tablero del Gateway (retenida en hydroalert/esp32/config): umbrales en % y L/min
+void applyRemoteConfig(const String& s) {
+  float iv = jnum(s, "intervalo_s", NAN);
+  float adv = jnum(s, "nivel_advertencia_pct", NAN), crit = jnum(s, "nivel_critico_pct", NAN);
+  float qmin = jnum(s, "caudal_minimo_lmin", NAN);
+  if (iv >= 1 && iv <= 3600) { pubEveryMs = iv * 1000; prefs.putULong("pubMs", pubEveryMs); }
+  if (!isnan(adv) && !isnan(crit) && crit < adv && adv <= 100 && crit >= 0) {
+    cfg.dW = pctToDist(adv); cfg.dC = pctToDist(crit);
+  }
+  if (!isnan(qmin) && qmin >= 0 && qmin < 100) { cfg.fC = qmin; if (cfg.fW <= qmin) cfg.fW = qmin + 0.5; }
+  saveConfig();
+  addEvent("Config desde Gateway");
+}
+
+// Corre en la tarea de esp-mqtt (hilo independiente del loop)
+void onMqtt(void*, esp_event_base_t, int32_t id, void* data) {
+  esp_mqtt_event_handle_t e = (esp_mqtt_event_handle_t)data;
+  if (id == MQTT_EVENT_CONNECTED) {
+    mqttOk = true;
+    esp_mqtt_client_publish(mqtt, T_EST_NODO, "{\"estado\":\"online\"}", 0, 1, 1);
+    esp_mqtt_client_subscribe_single(mqtt, T_CMD, 1);
+    esp_mqtt_client_subscribe_single(mqtt, T_CMD_NODO, 1);
+    esp_mqtt_client_subscribe_single(mqtt, T_CFG_NODO, 1);
+    addEvent("MQTT conectado");
+  } else if (id == MQTT_EVENT_DISCONNECTED) {
+    if (mqttOk) addEvent("MQTT desconectado");
+    mqttOk = false;
+  } else if (id == MQTT_EVENT_DATA && e->topic_len > 0) {
+    String t, p;                                    // topic/data no terminan en \0
+    t.concat(e->topic, e->topic_len);
+    p.concat(e->data, e->data_len);
+    if (t == T_CMD || t == T_CMD_NODO) {
+      float v = jnum(p, "silenciar_alarma", -1);
+      if (v >= 0) setMuted(v >= 1, "remoto");
+    } else if (t == T_CFG_NODO) applyRemoteConfig(p);
+  }
+}
+
+// 7 claves que espera el Gateway. Sin hora NTP se omite timestamp y el Gateway usa la suya.
+void publishReading() {
+  time_t ts = time(nullptr);
+  String s = "{\"nodo\":\"" NODE_ID "\",";
+  if (ts > 1700000000) s += "\"timestamp\":" + String((unsigned long)ts) + ",";
+  s += "\"nivel_agua\":" + (fault ? String("null") : String(levelPct(distance), 1)) +
+       ",\"caudal\":" + num(flowRate) + ",\"temperatura\":" + num(temp) + ",\"humedad\":" + num(hum) +
+       ",\"presion\":" + num(pres) + ",\"radiacion\":" + num(lux * 0.0079, 1) + "}";  // ~W/m2 de luz solar
+  esp_mqtt_client_publish(mqtt, T_SENS, s.c_str(), 0, 1, 0);
+}
+
+// Medicion + transmision en su propia tarea FreeRTOS (el loop solo atiende web, OLED y salidas)
+void sensorTask(void*) {
+  unsigned long lastHist = 0, lastPub = 0;
+  for (;;) {
+    updateFlow();
+    readSensors();
+    evaluateLevel();
+    unsigned long now = millis();
+    if (now - lastHist >= HSTEP_MS) {
+      lastHist = now;
+      hist[hHead] = {temp, hum, distance, flowRate};
+      hHead = (hHead + 1) % HN;
+      if (hCount < HN) hCount++;
+    }
+    if (mqttOk && now - lastPub >= pubEveryMs) { lastPub = now; publishReading(); }
+    static unsigned long lastLog = 0;
+    if (now - lastLog >= 5000) {   // diagnostico por USB: sensores + red (nan = sensor no responde)
+      lastLog = now;
+      Serial.printf("[SENS] T=%.1fC H=%.1f%% P=%.1fhPa Luz=%.0flx Dist=%.1fcm Nivel=%s Q=%.2fL/min Pulsos? %s | %s | WiFi=%d IP=%s MQTT=%s\n",
+                    temp, hum, pres, lux, distance, fault ? "SIN-ECO" : String(levelPct(distance), 0).c_str(), flowRate,
+                    flowRate > 0 ? "si" : "no", LEVEL_TXT[level], WiFi.status(), WiFi.localIP().toString().c_str(), mqttOk ? "OK" : "--");
+    }
+    vTaskDelay(pdMS_TO_TICKS(500));
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(5, 4);
+
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println(F("Fallo al iniciar SSD1306 OLED"));
+  display.clearDisplay();
+  display.setTextColor(WHITE);
+  display.setTextSize(1);
+  display.setCursor(10, 25);
+  display.println("Iniciando Sensores...");
+  display.display();
+
+  if (!bme.begin()) Serial.println(F("No se encontro un sensor BME280 valido!"));
+  if (!lightMeter.begin()) Serial.println(F("Error al iniciar el sensor BH1750"));
+
+  prefs.begin("hydro", false);
+  cfg.dW = prefs.getFloat("dW", cfg.dW); cfg.dC = prefs.getFloat("dC", cfg.dC);
+  cfg.fW = prefs.getFloat("fW", cfg.fW); cfg.fC = prefs.getFloat("fC", cfg.fC);
+  cfg.flowOn = prefs.getBool("fOn", cfg.flowOn);
+  pubEveryMs = prefs.getULong("pubMs", pubEveryMs);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_GREEN, OUTPUT); pinMode(LED_RED, OUTPUT);
+  setupAudio();                                    // PAM8403 en GPIO25 (reemplaza al buzzer)
+  pinMode(PULSE_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PULSE_PIN), pulseCounter, FALLING);
+
+  // STA a la red del Gateway + AP propio de respaldo en otra subred
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAPConfig(IPAddress(192, 168, 5, 1), IPAddress(192, 168, 5, 1), IPAddress(255, 255, 255, 0));
+  WiFi.softAP(AP_SSID, AP_PASS);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(NET_SSID, NET_PASS);
+  configTime(-5 * 3600, 0, "pool.ntp.org", "time.google.com");   // Colombia UTC-5 (la Pi da salida a internet)
+  Serial.print("AP respaldo: http://"); Serial.println(WiFi.softAPIP());
+  setupServer();
+  addEvent("Sistema iniciado");
+
+  esp_mqtt_client_config_t mc = {};
+  mc.broker.address.uri = MQTT_URI;
+  mc.credentials.client_id = "hydroalert-" NODE_ID;   // unico por nodo (si se repite, el broker los desconecta)
+  mc.session.last_will.topic = T_EST_NODO;          // el Gateway ve "offline" si el nodo se cae
+  mc.session.last_will.msg = "{\"estado\":\"offline\"}";
+  mc.session.last_will.qos = 1;
+  mc.session.last_will.retain = 1;
+  mqtt = esp_mqtt_client_init(&mc);
+  esp_mqtt_client_register_event(mqtt, MQTT_EVENT_ANY, onMqtt, nullptr);
+  esp_mqtt_client_start(mqtt);                      // reconecta solo si cae WiFi o la Pi
+
+  xTaskCreatePinnedToCore(sensorTask, "sensores", 6144, nullptr, 1, nullptr, 1);
+}
+
+void loop() {
+  static unsigned long lastOled = 0, lastIp = 0;
+  unsigned long now = millis();
+
+  server.handleClient();
+  if (now - lastOled >= 200) { lastOled = now; drawOled(); }
+  if (WiFi.status() == WL_CONNECTED && now - lastIp >= 30000) {   // IP del tablero en la red de la Pi
+    lastIp = now; Serial.print("Tablero en http://"); Serial.println(WiFi.localIP());
+  }
+
+  driveOutputs();
+}
+```
  
 **Anexo F. Esquemático y fotos del montaje:** \_\_\_\_
+<img width="899" height="1599" alt="image" src="https://github.com/user-attachments/assets/f76f893d-d03d-4a39-8e55-08c0a264f215" />
+
  
-**Anexo G. Prompts o conversaciones de las IA:** \_\_\_\_
+**Anexo G. Prompts o conversaciones de las IA:**
+- "Necesitamos ayuda en el cableado y generación del código para la conexión con la Raspberry Pi y Ubidots"
+-"Ayúdanos a estandarizar los payloads para que la información llegue bien a Ubidots"
  
 ## 10.3 Referencias
  
